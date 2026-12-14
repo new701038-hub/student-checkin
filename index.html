@@ -104,13 +104,13 @@
                         </div>
 
                         <!-- แสดงชื่อและรหัสนักเรียนอัตโนมัติ -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div id="studentInfoBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all">
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ - นามสกุล</label>
+                                <label id="studentNameLabel" class="block text-xs font-medium text-slate-500 mb-1">ชื่อ - นามสกุล</label>
                                 <input type="text" id="studentName" readonly placeholder="ระบบจะแสดงชื่ออัตโนมัติ..." class="w-full bg-transparent font-semibold text-slate-800 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 mb-1">รหัสนักเรียน</label>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">รหัสนักเรียน / รหัสทั่วไป</label>
                                 <input type="text" id="studentIdDisplay" readonly placeholder="-" class="w-full bg-transparent font-mono font-semibold text-indigo-600 focus:outline-none">
                                 <input type="hidden" id="studentId">
                             </div>
@@ -141,6 +141,7 @@
                                 <option value="เล่นอินเตอร์เน็ต">เล่นอินเตอร์เน็ต</option>
                                 <option value="ทำการบ้าน">ทำการบ้าน</option>
                                 <option value="เรียนรู้เพิ่มเติม">เรียนรู้เพิ่มเติม</option>
+                                <option value="ติดต่อราชการ / ปฏิบัติงาน">ติดต่อราชการ / ปฏิบัติงาน</option>
                             </select>
                         </div>
 
@@ -210,11 +211,14 @@
                         <p class="text-xs text-slate-500">เพิ่ม แก้ไข หรือนำเข้ารายชื่อนักเรียน (รหัส: ตัวแรก=ชั้น, 2 ตัวท้าย=เลขที่)</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="syncDatabaseFromSheet(true)" class="bg-emerald-600 text-white hover:bg-emerald-700 font-medium text-xs sm:text-sm px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <span>☁️ โหลดฐานข้อมูลจากชีต</span>
+                        </button>
                         <button onclick="toggleBulkImport()" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium text-xs sm:text-sm px-3.5 py-2 rounded-xl transition">
                             📥 นำเข้าข้อมูลจำนวนมาก (Copy/Paste)
                         </button>
                         <button onclick="resetDefaultDatabase()" class="bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium text-xs sm:text-sm px-3.5 py-2 rounded-xl transition">
-                            รีเซ็ตข้อมูลเริ่มต้น
+                            รีเซ็ตและอัปโหลดค่าเริ่มต้นขึ้นชีต
                         </button>
                     </div>
                 </div>
@@ -333,11 +337,12 @@
                 <div class="space-y-4">
                     <h3 class="font-bold text-slate-800 text-base border-b pb-2">วิธีการสร้างลิงก์เชื่อมต่อ Google Sheets (ทำครั้งเดียว)</h3>
                     <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
-                        <li>เปิด <b>Google Sheets</b> สร้างไฟล์ใหม่ ตั้งชื่อหัวตารางแถวที่ 1 ให้ตรงตามลำดับนี้:<br>
-                            <span class="inline-block bg-slate-100 px-2 py-1 rounded text-xs font-mono mt-1 text-slate-800">ลำดับ | วัน/เดือน/ปี | ชื่อ-นามสกุล | เวลาเข้า | เวลาออก | วัตถุประสงค์ในการใช้งาน</span>
+                        <li>เปิด <b>Google Sheets</b> ไฟล์เดิมของคุณ ระบบจะแยกแผ่นงาน (Tab) ด้านล่างออกเป็น 2 แผ่นอัตโนมัติ:<br>
+                            • แผ่นงานที่ 1: <b>บันทึกการลงชื่อ</b> (เก็บประวัติการเข้าใช้งาน)<br>
+                            • แผ่นงานที่ 2: <b>ฐานข้อมูลนักเรียน</b> (เก็บรายชื่อนักเรียน ชั้น เลขที่ รหัส ซิงค์ทุกเครื่อง)
                         </li>
                         <li>ไปที่เมนูด้านบนเลือก <b>ส่วนขยาย (Extensions)</b> > <b>Apps Script</b></li>
-                        <li>ลบโค้ดเดิมออกทั้งหมด แล้วคัดลอกโค้ดด้านล่างนี้ไปวางแทนที่ (แล้วกด Deploy > New deployment เพื่ออัปเดตเวอร์ชัน):</li>
+                        <li>ลบโค้ดเดิมออกทั้งหมด แล้วคัดลอกโค้ดใหม่ด้านล่างนี้ไปวางแทนที่ (แล้วกด <b>Deploy > Manage deployments > แก้ไข (ไอคอนดินสอ) > New version > Deploy</b>):</li>
                     </ol>
 
                     <!-- Code Snippet -->
@@ -345,15 +350,61 @@
                         <button onclick="copyScriptCode()" class="absolute top-3 right-3 bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded-lg text-xs transition">
                             คัดลอกโค้ด
                         </button>
-<pre id="appsScriptCode">function doPost(e) {
+<pre id="appsScriptCode">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var dbSheet = ss.getSheetByName("ฐานข้อมูลนักเรียน");
+  if (!dbSheet) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "empty", students: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var rows = dbSheet.getDataRange().getValues();
+  var students = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0] !== "" && rows[i][2] !== "") {
+      students.push({
+        class: String(rows[i][0]).trim(),
+        number: Number(rows[i][1]),
+        name: String(rows[i][2]).trim(),
+        id: String(rows[i][3] || "").trim()
+      });
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: "success", students: students }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
-    var nextOrder = Math.max(1, sheet.getLastRow());
-    
-    sheet.appendRow([
+
+    // กรณีอัปเดตฐานข้อมูลนักเรียนทั้งหมดลงแผ่นงาน "ฐานข้อมูลนักเรียน"
+    if (data.action === "syncStudents") {
+      var dbSheet = ss.getSheetByName("ฐานข้อมูลนักเรียน");
+      if (!dbSheet) {
+        dbSheet = ss.insertSheet("ฐานข้อมูลนักเรียน");
+      }
+      dbSheet.clear();
+      dbSheet.appendRow(["ชั้นเรียน", "เลขที่", "ชื่อ-นามสกุล", "รหัสนักเรียน"]);
+      if (data.students && data.students.length > 0) {
+        var rows = data.students.map(function(s) {
+          return [s.class, s.number, s.name, s.id || ""];
+        });
+        dbSheet.getRange(2, 1, rows.length, 4).setValues(rows);
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // กรณีบันทึกการลงชื่อนักเรียนลงแผ่นงานแรก (หรือ "บันทึกการลงชื่อ")
+    var logSheet = ss.getSheetByName("บันทึกการลงชื่อ") || ss.getSheets()[0];
+    if (logSheet.getLastRow() === 0) {
+      logSheet.appendRow(["ลำดับ", "วัน/เดือน/ปี", "ชื่อ-นามสกุล", "เวลาเข้า", "เวลาออก", "วัตถุประสงค์ในการใช้งาน"]);
+    }
+    var nextOrder = Math.max(1, logSheet.getLastRow());
+    logSheet.appendRow([
       nextOrder,
       data.date,
       data.name,
@@ -361,11 +412,11 @@
       data.timeOut,
       data.reason
     ]);
-    
-    return ContentService.createTextOutput(JSON.stringify({"status": "success"}))
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": err.toString()}))
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
@@ -388,6 +439,9 @@
         // สร้างรหัสนักเรียนอัตโนมัติ (ตัวแรกเป็นชั้น 2 ตัวท้ายเป็นเลขที่)
         function generateStudentCode(className, number) {
             const numStr = String(number).padStart(2, '0');
+            if (className === 'ทั่วไป') {
+                return `ท${numStr}`;
+            }
             if (className.startsWith('ป.')) {
                 return `${className.replace('ป.', '')}${numStr}`;
             }
@@ -497,9 +551,10 @@
         }));
 
         // โหลดข้อมูลที่บันทึกไว้ในเครื่อง (ป้องกันข้อมูลหายเมื่อรีเฟรช/ปิดเบราว์เซอร์)
-        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby5fhpoUkq8_Zct-thbnOm9mutAzdDIuXDflWMVIJlsMa-GvK6EJJtBwKE9CBSHVu0d/exec';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwW_ingi3ehXl-sC5utvDtCRrIjsNkAiZXebUznHh5Dcpyy4qMr6L0fzeQZdbjKMzCA/exec';
         const OLD_GAS_URLS = [
-            'https://script.google.com/macros/s/AKfycbwXrO9HUZlYLJZly-5Wab-l-69IE4cpSrQmCA_pwg_Vc7-FnoVVFpfcI_XnC_fwNDyP/exec'
+            'https://script.google.com/macros/s/AKfycbwXrO9HUZlYLJZly-5Wab-l-69IE4cpSrQmCA_pwg_Vc7-FnoVVFpfcI_XnC_fwNDyP/exec',
+            'https://script.google.com/macros/s/AKfycby5fhpoUkq8_Zct-thbnOm9mutAzdDIuXDflWMVIJlsMa-GvK6EJJtBwKE9CBSHVu0d/exec'
         ];
         const STORAGE_KEYS = {
             STUDENTS: 'student_checkin_db_v1',
@@ -524,7 +579,7 @@
         }
 
         // ==================== INITIALIZATION ====================
-        window.onload = function() {
+        window.onload = async function() {
             setCurrentDateTime();
             updateClassDropdowns();
             renderDatabaseTable();
@@ -532,194 +587,58 @@
             // โหลดลิงก์ Google Sheet ที่เคยตั้งค่าไว้
             if (gasWebAppUrl) {
                 document.getElementById('gasUrlInput').value = gasWebAppUrl;
-                document.getElementById('sheetStatusText').innerHTML = 'สถานะชีต: <span class="text-emerald-600 font-semibold">🟢 เชื่อมต่อ Google Sheet พร้อมใช้งานจริง</span>';
+                document.getElementById('sheetStatusText').innerHTML = 'สถานะชีต: <span class="text-emerald-600 font-semibold">🟢 เชื่อมต่อ Google Sheet (ซิงค์ฐานข้อมูลบนคลาวด์)</span>';
+                await syncDatabaseFromSheet(false);
             }
             
             renderLogsTable();
         };
 
-        // ==================== UI NAVIGATION & HELPERS ====================
-        function switchTab(tabName) {
-            // Hide all views
-            document.getElementById('view-checkin').classList.add('hidden');
-            document.getElementById('view-database').classList.add('hidden');
-            document.getElementById('view-settings').classList.add('hidden');
-
-            // Reset tab styles
-            ['checkin', 'database', 'settings'].forEach(t => {
-                const btn = document.getElementById(`tab-${t}`);
-                btn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-100 hover:text-white transition-all';
-            });
-
-            // Show selected view & highlight tab
-            document.getElementById(`view-${tabName}`).classList.remove('hidden');
-            const activeBtn = document.getElementById(`tab-${tabName}`);
-            activeBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-700 shadow-sm transition-all';
-        }
-
-        function showToast(message, isError = false) {
-            const toast = document.getElementById('toast');
-            const icon = document.getElementById('toast-icon');
-            const msg = document.getElementById('toast-message');
-            const content = document.getElementById('toast-content');
-
-            msg.textContent = message;
-            icon.textContent = isError ? '⚠️' : '✅';
-            content.className = isError 
-                ? 'bg-red-600 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3'
-                : 'bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3';
-
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        function setCurrentDateTime() {
-            const now = new Date();
-            // Format YYYY-MM-DD in local time
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            document.getElementById('checkinDate').value = `${year}-${month}-${day}`;
-
-            // Format HH:MM
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            document.getElementById('checkinTime').value = `${hours}:${minutes}`;
-            updateTimeRangePreview();
-        }
-
-        // คำนวณช่วงเวลาเข้า-ออกตามเงื่อนไข (ก่อน 12:00 -> ออก 12:00, หลัง 13:00 -> ออก 15:30)
-        function formatTimeRange(startTime) {
-            if (!startTime || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(startTime)) return '';
-            const [h, m] = startTime.split(':').map(Number);
-            const totalMinutes = h * 60 + m;
-
-            if (totalMinutes < 12 * 60) {
-                return `${startTime}-12:00`;
-            } else if (totalMinutes >= 13 * 60) {
-                return `${startTime}-15:30`;
-            }
-            return startTime; // ช่วงพักเที่ยง 12:00 - 12:59
-        }
-
-        // จัดรูปแบบการพิมพ์เวลา 24 ชั่วโมงอัตโนมัติ (เช่น พิมพ์ 0900 -> 09:00)
-        function handle24HourInput(input) {
-            let digits = input.value.replace(/\D/g, '').slice(0, 4);
-            if (digits.length >= 3) {
-                input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
-            } else {
-                input.value = digits;
-            }
-            updateTimeRangePreview();
-        }
-
-        // ตรวจสอบและเติมเลข 0 ข้างหน้าเมื่อพิมพ์เสร็จ (เช่น 9:00 -> 09:00)
-        function format24HourOnBlur(input) {
-            let val = input.value.trim();
-            if (/^\d:\d{2}$/.test(val)) {
-                val = '0' + val;
-            } else if (/^\d{1,2}$/.test(val)) {
-                const h = Math.min(23, parseInt(val, 10));
-                val = `${String(h).padStart(2, '0')}:00`;
-            }
-            if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(val)) {
-                input.value = val;
-            }
-            updateTimeRangePreview();
-        }
-
-        function updateTimeRangePreview() {
-            const startTime = document.getElementById('checkinTime').value;
-            const previewEl = document.getElementById('timeRangePreview');
-            if (!previewEl) return;
-            const formatted = formatTimeRange(startTime);
-            previewEl.textContent = formatted ? `ช่วงเวลาที่จะบันทึก: ${formatted} น.` : 'รูปแบบ 24 ชม. เช่น 09:00 หรือ 13:30';
-        }
-
-        // ==================== CHECK-IN LOGIC ====================
-        function updateClassDropdowns() {
-            // Custom sort order for Thai school levels (อ.2 -> อ.3 -> ป.1 -> ... -> ป.6)
-            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
-            const classes = [...new Set(studentsDB.map(s => s.class))].sort((a, b) => {
-                const idxA = classOrder.indexOf(a);
-                const idxB = classOrder.indexOf(b);
-                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                if (idxA !== -1) return -1;
-                if (idxB !== -1) return 1;
-                return a.localeCompare(b);
-            });
-            
-            // Update Check-in Select
-            const selectClass = document.getElementById('selectClass');
-            const currentVal = selectClass.value;
-            selectClass.innerHTML = '<option value="">-- เลือกชั้นเรียน --</option>';
-            classes.forEach(c => {
-                selectClass.innerHTML += `<option value="${c}">${c}</option>`;
-            });
-            if (classes.includes(currentVal)) selectClass.value = currentVal;
-
-            // Update Database Filter Select
-            const filterDbClass = document.getElementById('filterDbClass');
-            filterDbClass.innerHTML = '<option value="ALL">แสดงทุกชั้นเรียน</option>';
-            classes.forEach(c => {
-                filterDbClass.innerHTML += `<option value="${c}">${c}</option>`;
-            });
-        }
-
-        function populateNumbers() {
-            const selectedClass = document.getElementById('selectClass').value;
-            const selectNumber = document.getElementById('selectNumber');
-            const nameInput = document.getElementById('studentName');
-            
-            nameInput.value = '';
-            document.getElementById('studentId').value = '';
-            document.getElementById('studentIdDisplay').value = '';
-
-            if (!selectedClass) {
-                selectNumber.innerHTML = '<option value="">-- เลือกชั้นก่อน --</option>';
-                selectNumber.disabled = true;
-                selectNumber.classList.add('bg-slate-100');
+        // ดึงฐานข้อมูลนักเรียนล่าสุดจาก Google Sheet มาอัปเดตลงเครื่อง
+        async function syncDatabaseFromSheet(showNotify = false) {
+            if (!gasWebAppUrl) {
+                if (showNotify) showToast('กรุณาตั้งค่าลิงก์ Google Sheet ก่อน', true);
                 return;
             }
-
-            const classStudents = studentsDB
-                .filter(s => s.class === selectedClass)
-                .sort((a, b) => a.number - b.number);
-
-            selectNumber.innerHTML = '<option value="">-- เลือกเลขที่ --</option>';
-            classStudents.forEach(s => {
-                selectNumber.innerHTML += `<option value="${s.number}">เลขที่ ${s.number}</option>`;
-            });
-
-            selectNumber.disabled = false;
-            selectNumber.classList.remove('bg-slate-100');
+            try {
+                if (showNotify) showToast('⏳ กำลังโหลดฐานข้อมูลจาก Google Sheet...');
+                const response = await fetch(gasWebAppUrl);
+                const result = await response.json();
+                if (result.status === 'success' && Array.isArray(result.students) && result.students.length > 0) {
+                    studentsDB = result.students;
+                    persistState();
+                    updateClassDropdowns();
+                    populateNumbers();
+                    renderDatabaseTable();
+                    if (showNotify) showToast(`✅ โหลดฐานข้อมูลนักเรียนจากชีตสำเร็จ (${studentsDB.length} คน)`);
+                } else if (result.status === 'empty' || (result.students && result.students.length === 0)) {
+                    // ถ้าในชีตยังไม่มีแผ่นงานฐานข้อมูล ให้ส่งข้อมูลเริ่มต้นขึ้นไปสร้างให้อัตโนมัติ
+                    await pushDatabaseToSheet(false);
+                    if (showNotify) showToast('✅ สร้างแผ่นงาน "ฐานข้อมูลนักเรียน" บนชีตเรียบร้อยแล้ว');
+                }
+            } catch (err) {
+                console.warn('Sync DB from sheet skipped (may need updated Apps Script):', err);
+                if (showNotify) showToast('⚠️ ยังไม่สามารถดึงฐานข้อมูลจากชีตได้ กรุณาอัปเดตโค้ด Apps Script ตามคู่มือ', true);
+            }
         }
 
-        function autoFillStudentInfo() {
-            const selectedClass = document.getElementById('selectClass').value;
-            const selectedNumber = parseInt(document.getElementById('selectNumber').value);
-            const nameInput = document.getElementById('studentName');
-            const idInput = document.getElementById('studentId');
-            const idDisplay = document.getElementById('studentIdDisplay');
-
-            if (!selectedClass || isNaN(selectedNumber)) {
-                nameInput.value = '';
-                idInput.value = '';
-                idDisplay.value = '';
-                return;
-            }
-
-            const student = studentsDB.find(s => s.class === selectedClass && s.number === selectedNumber);
-            if (student) {
-                nameInput.value = student.name;
-                idInput.value = student.id || '';
-                idDisplay.value = student.id || '-';
-            } else {
-                nameInput.value = '';
-                idInput.value = '';
-                idDisplay.value = '';
+        // บันทึกฐานข้อมูลนักเรียนทั้งหมดขึ้นแผ่นงาน "ฐานข้อมูลนักเรียน" ใน Google Sheet
+        async function pushDatabaseToSheet(showNotify = true) {
+            if (!gasWebAppUrl) return;
+            try {
+                await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'syncStudents',
+                        students: studentsDB
+                    })
+                });
+                if (showNotify) showToast('☁️ อัปเดตฐานข้อมูลนักเรียนขึ้น Google Sheet เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Push DB error:', err);
+                if (showNotify) showToast('⚠️ บันทึกในเครื่องแล้ว แต่ไม่สามารถซิงค์ขึ้นชีตได้', true);
             }
         }
 
@@ -804,17 +723,22 @@
             e.preventDefault();
             
             const studentClass = document.getElementById('selectClass').value;
-            const number = document.getElementById('selectNumber').value;
-            const name = document.getElementById('studentName').value;
-            const studentId = document.getElementById('studentId').value;
+            let number = document.getElementById('selectNumber').value;
+            const name = document.getElementById('studentName').value.trim();
+            let studentId = document.getElementById('studentId').value;
             const date = document.getElementById('checkinDate').value;
             const rawTime = document.getElementById('checkinTime').value;
             const { timeIn, timeOut } = calculateTimeInOut(rawTime);
             const time = formatTimeRange(rawTime);
             const reason = document.getElementById('reasonInput').value.trim();
 
-            if (!studentClass || !number || !name) {
-                showToast('กรุณาเลือกชั้นเรียนและเลขที่ หรือกรอกรหัสนักเรียนให้ถูกต้อง', true);
+            if (!studentClass || !name) {
+                showToast('กรุณาเลือกชั้นเรียนและระบุชื่อ-นามสกุลให้ครบถ้วน', true);
+                return;
+            }
+
+            if (studentClass !== 'ทั่วไป' && !number) {
+                showToast('กรุณาเลือกเลขที่ หรือกรอกรหัสนักเรียนให้ถูกต้อง', true);
                 return;
             }
 
@@ -826,6 +750,28 @@
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span>⏳ กำลังบันทึกและส่งเข้าชีต...</span>';
+
+            // กรณีเลือก "ทั่วไป" และพิมพ์ชื่อใหม่ (ยังไม่มีในฐานข้อมูล) ให้เพิ่มเข้าฐานข้อมูลและซิงค์ขึ้นชีตอัตโนมัติ
+            let isNewGeneralPerson = false;
+            if (studentClass === 'ทั่วไป' && (!number || number === 'NEW')) {
+                const existingGeneral = studentsDB.find(s => s.class === 'ทั่วไป' && s.name === name);
+                if (existingGeneral) {
+                    number = existingGeneral.number;
+                    studentId = existingGeneral.id;
+                } else {
+                    const generalList = studentsDB.filter(s => s.class === 'ทั่วไป');
+                    const nextNum = generalList.length > 0 ? Math.max(...generalList.map(s => s.number)) + 1 : 1;
+                    number = nextNum;
+                    studentId = generateStudentCode('ทั่วไป', nextNum);
+                    studentsDB.push({
+                        class: 'ทั่วไป',
+                        number: nextNum,
+                        name: name,
+                        id: studentId
+                    });
+                    isNewGeneralPerson = true;
+                }
+            }
 
             const nextOrder = checkinLogs.length + 1;
             const record = {
@@ -846,9 +792,14 @@
             // ส่งข้อมูลไปยัง Google Sheets ทันทีหากตั้งค่า URL ไว้แล้ว
             if (gasWebAppUrl) {
                 const isSent = await sendRecordToGoogleSheet(record, nextOrder);
+                if (isNewGeneralPerson) {
+                    await pushDatabaseToSheet(false);
+                }
                 if (isSent) {
                     record.synced = true;
-                    showToast('✅ บันทึกและส่งข้อมูลเข้า Google Sheet เรียบร้อยแล้ว!');
+                    showToast(isNewGeneralPerson 
+                        ? `✅ บันทึกลงชีตและเพิ่ม "${name}" เข้าฐานข้อมูล (ทั่วไป) เรียบร้อยแล้ว!`
+                        : '✅ บันทึกและส่งข้อมูลเข้า Google Sheet เรียบร้อยแล้ว!');
                 } else {
                     showToast('⚠️ บันทึกสำรองในเครื่องแล้ว (รอส่งเข้าชีตเมื่อเชื่อมต่ออินเทอร์เน็ต)', true);
                 }
@@ -859,15 +810,21 @@
             // บันทึกลงตารางและ LocalStorage ทันทีกันข้อมูลหาย
             checkinLogs.unshift(record);
             persistState();
+            updateClassDropdowns();
+            populateNumbers();
+            renderDatabaseTable();
             renderLogsTable();
 
             // Reset form fields (keep class & date for faster consecutive entry)
             document.getElementById('quickStudentId').value = '';
-            document.getElementById('selectNumber').value = '';
+            document.getElementById('selectNumber').value = studentClass === 'ทั่วไป' ? 'NEW' : '';
             document.getElementById('studentName').value = '';
             document.getElementById('studentId').value = '';
             document.getElementById('studentIdDisplay').value = '';
             document.getElementById('reasonInput').value = '';
+            if (studentClass === 'ทั่วไป') {
+                autoFillStudentInfo();
+            }
             setCurrentDateTime();
 
             submitBtn.disabled = false;
@@ -977,7 +934,7 @@
             const filterClass = document.getElementById('filterDbClass').value;
             const searchQuery = document.getElementById('searchDbInput').value.toLowerCase();
 
-            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
+            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6', 'ทั่วไป'];
 
             const filtered = studentsDB
                 .map((s, originalIndex) => ({ ...s, originalIndex }))
@@ -1038,6 +995,7 @@
             persistState();
             updateClassDropdowns();
             renderDatabaseTable();
+            pushDatabaseToSheet(true);
         }
 
         function openEditModal(index) {
@@ -1077,6 +1035,7 @@
                 renderDatabaseTable();
                 closeEditModal();
                 showToast('บันทึกการแก้ไขข้อมูลนักเรียนเรียบร้อยแล้ว');
+                pushDatabaseToSheet(true);
             }
         }
 
@@ -1086,6 +1045,7 @@
             updateClassDropdowns();
             renderDatabaseTable();
             showToast('ลบข้อมูลนักเรียนแล้ว');
+            pushDatabaseToSheet(true);
         }
 
         function toggleBulkImport() {
@@ -1131,6 +1091,7 @@
                 updateClassDropdowns();
                 renderDatabaseTable();
                 showToast(`นำเข้าข้อมูลนักเรียนสำเร็จ ${addedCount} รายการ`);
+                pushDatabaseToSheet(true);
             } else {
                 showToast('รูปแบบข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', true);
             }
@@ -1142,6 +1103,227 @@
             updateClassDropdowns();
             renderDatabaseTable();
             showToast('รีเซ็ตฐานข้อมูลเป็นค่าเริ่มต้นแล้ว');
+            pushDatabaseToSheet(true);
+        }
+
+        // ==================== UI & FORM HELPERS ====================
+        function switchTab(tabName) {
+            const tabs = ['checkin', 'database', 'settings'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.className = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-700 shadow-sm transition-all';
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.className = 'px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-100 hover:text-white transition-all';
+                }
+            });
+        }
+
+        function setCurrentDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+
+            const dateEl = document.getElementById('checkinDate');
+            const timeEl = document.getElementById('checkinTime');
+            if (dateEl) dateEl.value = `${year}-${month}-${day}`;
+            if (timeEl) {
+                timeEl.value = `${hours}:${minutes}`;
+                updateTimeRangePreview(timeEl.value);
+            }
+        }
+
+        function handle24HourInput(input) {
+            let digits = input.value.replace(/\D/g, '').slice(0, 4);
+            if (digits.length >= 3) {
+                input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+            } else {
+                input.value = digits;
+            }
+            updateTimeRangePreview(input.value);
+        }
+
+        function format24HourOnBlur(input) {
+            const val = input.value.trim();
+            if (!val) return;
+            const digits = val.replace(/\D/g, '');
+            if (digits.length === 4) {
+                const h = Math.min(23, parseInt(digits.slice(0, 2), 10));
+                const m = Math.min(59, parseInt(digits.slice(2, 4), 10));
+                input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            } else if (digits.length === 3) {
+                const h = Math.min(23, parseInt(digits.slice(0, 1), 10));
+                const m = Math.min(59, parseInt(digits.slice(1, 3), 10));
+                input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            }
+            updateTimeRangePreview(input.value);
+        }
+
+        function formatTimeRange(startTime) {
+            const { timeIn, timeOut } = calculateTimeInOut(startTime);
+            if (!timeIn) return '';
+            return timeOut ? `${timeIn}-${timeOut}` : timeIn;
+        }
+
+        function updateTimeRangePreview(startTime) {
+            const previewEl = document.getElementById('timeRangePreview');
+            if (!previewEl) return;
+            const { timeIn, timeOut } = calculateTimeInOut(startTime);
+            if (!timeIn) {
+                previewEl.textContent = '';
+                return;
+            }
+            if (timeOut) {
+                previewEl.textContent = `ช่วงเวลาที่จะบันทึก: ${timeIn}-${timeOut} น.`;
+            } else {
+                previewEl.textContent = `เวลาเข้า: ${timeIn} น. (ช่วงพักเที่ยง 12:00-12:59 ไม่ระบุเวลาออกอัตโนมัติ)`;
+            }
+        }
+
+        function updateClassDropdowns() {
+            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6', 'ทั่วไป'];
+            const allClasses = new Set([...studentsDB.map(s => s.class), 'ทั่วไป']);
+            const uniqueClasses = [...allClasses].sort((a, b) => {
+                const idxA = classOrder.indexOf(a);
+                const idxB = classOrder.indexOf(b);
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+                return a.localeCompare(b);
+            });
+
+            const selectClass = document.getElementById('selectClass');
+            const filterDbClass = document.getElementById('filterDbClass');
+            const currentSelectVal = selectClass.value;
+            const currentFilterVal = filterDbClass.value;
+
+            selectClass.innerHTML = '<option value="">-- เลือกชั้นเรียน --</option>' +
+                uniqueClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (uniqueClasses.includes(currentSelectVal)) {
+                selectClass.value = currentSelectVal;
+            }
+
+            filterDbClass.innerHTML = '<option value="ALL">แสดงทุกชั้นเรียน</option>' +
+                uniqueClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (uniqueClasses.includes(currentFilterVal)) {
+                filterDbClass.value = currentFilterVal;
+            }
+        }
+
+        function populateNumbers() {
+            const selectedClass = document.getElementById('selectClass').value;
+            const selectNumber = document.getElementById('selectNumber');
+            const nameInput = document.getElementById('studentName');
+            const nameLabel = document.getElementById('studentNameLabel');
+            const infoBox = document.getElementById('studentInfoBox');
+
+            nameInput.value = '';
+            document.getElementById('studentId').value = '';
+            document.getElementById('studentIdDisplay').value = '';
+
+            if (!selectedClass) {
+                selectNumber.disabled = true;
+                selectNumber.classList.add('bg-slate-100');
+                selectNumber.classList.remove('bg-white');
+                selectNumber.innerHTML = '<option value="">-- เลือกชั้นก่อน --</option>';
+                nameInput.readOnly = true;
+                nameInput.placeholder = 'ระบบจะแสดงชื่ออัตโนมัติ...';
+                nameLabel.textContent = 'ชื่อ - นามสกุล';
+                infoBox.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all';
+                return;
+            }
+
+            const classStudents = studentsDB
+                .filter(s => s.class === selectedClass)
+                .sort((a, b) => a.number - b.number);
+
+            selectNumber.disabled = false;
+            selectNumber.classList.remove('bg-slate-100');
+            selectNumber.classList.add('bg-white');
+
+            if (selectedClass === 'ทั่วไป') {
+                selectNumber.innerHTML = '<option value="NEW">➕ พิมพ์ชื่อบุคคลทั่วไปใหม่...</option>' +
+                    classStudents.map(s => `<option value="${s.number}">ลำดับ ${s.number} - ${s.name}</option>`).join('');
+                selectNumber.value = 'NEW';
+                autoFillStudentInfo();
+            } else {
+                nameInput.readOnly = true;
+                nameInput.placeholder = 'ระบบจะแสดงชื่ออัตโนมัติ...';
+                nameLabel.textContent = 'ชื่อ - นามสกุล';
+                infoBox.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all';
+                selectNumber.innerHTML = '<option value="">-- เลือกเลขที่ --</option>' +
+                    classStudents.map(s => `<option value="${s.number}">เลขที่ ${s.number} - ${s.name}</option>`).join('');
+            }
+        }
+
+        function autoFillStudentInfo() {
+            const selectedClass = document.getElementById('selectClass').value;
+            const rawVal = document.getElementById('selectNumber').value;
+            const nameInput = document.getElementById('studentName');
+            const nameLabel = document.getElementById('studentNameLabel');
+            const infoBox = document.getElementById('studentInfoBox');
+
+            if (selectedClass === 'ทั่วไป' && rawVal === 'NEW') {
+                const generalList = studentsDB.filter(s => s.class === 'ทั่วไป');
+                const nextNum = generalList.length > 0 ? Math.max(...generalList.map(s => s.number)) + 1 : 1;
+                const nextCode = generateStudentCode('ทั่วไป', nextNum);
+
+                nameInput.readOnly = false;
+                nameInput.value = '';
+                nameInput.placeholder = 'พิมพ์ชื่อ - นามสกุล (จะบันทึกเข้าฐานข้อมูลอัตโนมัติ)...';
+                nameLabel.innerHTML = 'ชื่อ - นามสกุล <span class="text-indigo-600 font-semibold">(พิมพ์ใหม่ได้)</span>';
+                infoBox.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-300 transition-all';
+                document.getElementById('studentId').value = nextCode;
+                document.getElementById('studentIdDisplay').value = `${nextCode} (ใหม่)`;
+                nameInput.focus();
+                return;
+            }
+
+            nameInput.readOnly = true;
+            nameInput.placeholder = 'ระบบจะแสดงชื่ออัตโนมัติ...';
+            nameLabel.textContent = 'ชื่อ - นามสกุล';
+            infoBox.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all';
+
+            const selectedNumber = parseInt(rawVal, 10);
+            if (!selectedClass || isNaN(selectedNumber)) {
+                nameInput.value = '';
+                document.getElementById('studentId').value = '';
+                document.getElementById('studentIdDisplay').value = '';
+                return;
+            }
+
+            const student = studentsDB.find(s => s.class === selectedClass && s.number === selectedNumber);
+            if (student) {
+                nameInput.value = student.name;
+                document.getElementById('studentId').value = student.id || '';
+                document.getElementById('studentIdDisplay').value = student.id || '-';
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastContent = document.getElementById('toast-content');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastMessage = document.getElementById('toast-message');
+
+            toastMessage.textContent = message;
+            toastIcon.textContent = isError ? '⚠️' : '✅';
+            toastContent.className = isError
+                ? 'bg-red-600 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3'
+                : 'bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
         }
 
         // ==================== GOOGLE SHEET SETTINGS ====================
