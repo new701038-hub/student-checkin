@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบลงชื่อนักเรียน (Student Check-in System)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-indigo-600 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-2">
+                <svg class="w-7 h-7 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <span class="font-bold text-lg sm:text-xl tracking-wide">ระบบลงชื่อนักเรียน</span>
+            </div>
+            
+            <!-- Tab Navigation -->
+            <div class="flex space-x-1 bg-indigo-700/60 p-1 rounded-xl">
+                <button onclick="switchTab('checkin')" id="tab-checkin" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-700 shadow-sm transition-all">
+                    📝 ลงชื่อ
+                </button>
+                <button onclick="switchTab('database')" id="tab-database" class="px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-100 hover:text-white transition-all">
+                    🗂️ ฐานข้อมูลนักเรียน
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-100 hover:text-white transition-all">
+                    ⚙️ ตั้งค่า Google Sheet
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- Notification Banner (Replaces alert) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+            <div id="toast-content" class="bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3">
+                <span id="toast-icon">✅</span>
+                <span id="toast-message" class="text-sm font-medium">บันทึกข้อมูลสำเร็จ</span>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: CHECK-IN ==================== -->
+        <div id="view-checkin" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Form Section -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="bg-indigo-100 text-indigo-600 p-1.5 rounded-lg">✍️</span>
+                        บันทึกการลงชื่อ
+                    </h2>
+                    
+                    <form id="checkinForm" onsubmit="handleCheckin(event)" class="space-y-4">
+                        <!-- ค้นหาด่วนด้วยรหัสนักเรียน -->
+                        <div class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-100">
+                            <label class="block text-sm font-semibold text-indigo-900 mb-1">ค้นหาด่วนด้วยรหัสนักเรียน (ตัวแรก=ชั้น, 2 ตัวท้าย=เลขที่)</label>
+                            <div class="relative">
+                                <input type="text" id="quickStudentId" oninput="lookupByStudentId()" placeholder="พิมพ์รหัส เช่น 101 (ป.1 เลขที่ 1) หรือ อ201..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- เลือกชั้น -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชั้นเรียน <span class="text-red-500">*</span></label>
+                                <select id="selectClass" onchange="populateNumbers()" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
+                                    <option value="">-- เลือกชั้นเรียน --</option>
+                                </select>
+                            </div>
+
+                            <!-- เลือกเลขที่ -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่ <span class="text-red-500">*</span></label>
+                                <select id="selectNumber" onchange="autoFillStudentInfo()" required disabled class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
+                                    <option value="">-- เลือกชั้นก่อน --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- แสดงชื่อและรหัสนักเรียนอัตโนมัติ -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ - นามสกุล</label>
+                                <input type="text" id="studentName" readonly placeholder="ระบบจะแสดงชื่ออัตโนมัติ..." class="w-full bg-transparent font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">รหัสนักเรียน</label>
+                                <input type="text" id="studentIdDisplay" readonly placeholder="-" class="w-full bg-transparent font-mono font-semibold text-indigo-600 focus:outline-none">
+                                <input type="hidden" id="studentId">
+                            </div>
+                        </div>
+
+                        <!-- วันที่และเวลา -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">วันที่ <span class="text-red-500">*</span></label>
+                                <input type="date" id="checkinDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="block text-sm font-medium text-slate-700">เวลาเข้า (24 ชม.) <span class="text-red-500">*</span></label>
+                                    <button type="button" onclick="setCurrentDateTime()" class="text-xs text-indigo-600 hover:underline font-medium">เวลาปัจจุบัน</button>
+                                </div>
+                                <input type="text" id="checkinTime" maxlength="5" placeholder="00:00 - 23:59" pattern="^([01]\d|2[0-3]):([0-5]\d)$" title="กรุณากรอกเวลาในรูปแบบ 24 ชั่วโมง เช่น 08:30 หรือ 13:15" oninput="handle24HourInput(this)" onblur="format24HourOnBlur(this)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 font-mono focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                <p id="timeRangePreview" class="text-xs text-indigo-600 font-medium mt-1"></p>
+                            </div>
+                        </div>
+
+                        <!-- เหตุผล / สถานะ -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">เหตุผล / สถานะ <span class="text-red-500">*</span></label>
+                            <select id="reasonInput" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                <option value="">-- เลือกเหตุผล --</option>
+                                <option value="สืบค้นข้อมูล">สืบค้นข้อมูล</option>
+                                <option value="เล่นอินเตอร์เน็ต">เล่นอินเตอร์เน็ต</option>
+                                <option value="ทำการบ้าน">ทำการบ้าน</option>
+                                <option value="เรียนรู้เพิ่มเติม">เรียนรู้เพิ่มเติม</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+                            <span>💾 บันทึกข้อมูลลงชีต</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Logs Table Section -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <span class="bg-emerald-100 text-emerald-600 p-1.5 rounded-lg">📋</span>
+                                รายการลงชื่อล่าสุด
+                            </h2>
+                            <p id="sheetStatusText" class="text-xs text-slate-500 mt-0.5">สถานะชีต: ยังไม่ได้เชื่อมต่อ Google Sheet (คลิกแท็บตั้งค่าเพื่อเชื่อมต่อ)</p>
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="syncPendingBtn" onclick="syncAllPendingToSheet()" class="hidden bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                                <span>🔄 ส่งรายการที่ค้างเข้าชีต (<span id="pendingCount">0</span>)</span>
+                            </button>
+                            <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                                <span>📥 ดาวน์โหลด CSV</span>
+                            </button>
+                            <button onclick="clearLogs()" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition">
+                                ล้างตาราง
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Table Wrapper -->
+                    <div class="overflow-x-auto flex-grow border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+                                    <th class="py-3 px-3 text-center">ลำดับ</th>
+                                    <th class="py-3 px-3">วัน/เดือน/ปี</th>
+                                    <th class="py-3 px-3">ชื่อ-นามสกุล</th>
+                                    <th class="py-3 px-3 text-center">เวลาเข้า</th>
+                                    <th class="py-3 px-3 text-center">เวลาออก</th>
+                                    <th class="py-3 px-3">วัตถุประสงค์ในการใช้งาน</th>
+                                    <th class="py-3 px-3 text-center">สถานะ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Rows injected by JS -->
+                            </tbody>
+                        </table>
+                        <div id="emptyLogsMsg" class="py-12 text-center text-slate-400 text-sm">
+                            ยังไม่มีรายการลงชื่อในเซสชันนี้
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: STUDENT DATABASE ==================== -->
+        <div id="view-database" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">จัดการฐานข้อมูลนักเรียน</h2>
+                        <p class="text-xs text-slate-500">เพิ่ม แก้ไข หรือนำเข้ารายชื่อนักเรียน (รหัส: ตัวแรก=ชั้น, 2 ตัวท้าย=เลขที่)</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="toggleBulkImport()" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium text-xs sm:text-sm px-3.5 py-2 rounded-xl transition">
+                            📥 นำเข้าข้อมูลจำนวนมาก (Copy/Paste)
+                        </button>
+                        <button onclick="resetDefaultDatabase()" class="bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium text-xs sm:text-sm px-3.5 py-2 rounded-xl transition">
+                            รีเซ็ตข้อมูลเริ่มต้น
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bulk Import Box (Hidden by default) -->
+                <div id="bulkImportBox" class="hidden mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 mb-1">วางข้อมูลจาก Excel หรือ Google Sheets</h3>
+                    <p class="text-xs text-slate-500 mb-2">รูปแบบคอลัมน์: <b>ชั้นเรียน [Tab หรือ ,] เลขที่ [Tab หรือ ,] ชื่อ-นามสกุล [Tab หรือ ,] รหัสนักเรียน (ไม่ใส่ก็ได้)</b> (1 บรรทัดต่อ 1 คน)</p>
+                    <textarea id="bulkTextInput" rows="4" placeholder="ป.1&#9;1&#9;เด็กชายสมชาย ใจดี&#9;101&#10;ป.1&#9;2&#9;เด็กหญิงสมหญิง รักเรียน&#9;102" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono mb-2 focus:border-indigo-500 focus:outline-none"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="toggleBulkImport()" class="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-lg">ยกเลิก</button>
+                        <button onclick="processBulkImport()" class="px-4 py-1.5 text-xs bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700">บันทึกข้อมูลที่นำเข้า</button>
+                    </div>
+                </div>
+
+                <!-- Add Single Student Form -->
+                <form onsubmit="addSingleStudent(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <input type="text" id="newClass" placeholder="ชั้น (เช่น ป.1)" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <input type="number" id="newNumber" placeholder="เลขที่" required min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <input type="text" id="newName" placeholder="ชื่อ - นามสกุล" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <input type="text" id="newId" placeholder="รหัส (เว้นว่าง=สร้างอัตโนมัติ)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-xl text-sm transition">
+                            + เพิ่มนักเรียน
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Edit Student Modal (Hidden by default) -->
+                <div id="editStudentModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+                    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">✏️ แก้ไขข้อมูลนักเรียน</h3>
+                        <form onsubmit="saveEditedStudent(event)" class="space-y-3">
+                            <input type="hidden" id="editOriginalIndex">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">ชั้นเรียน</label>
+                                    <input type="text" id="editClass" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">เลขที่</label>
+                                    <input type="number" id="editNumber" required min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ - นามสกุล</label>
+                                <input type="text" id="editName" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">รหัสนักเรียน</label>
+                                <input type="text" id="editId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                            </div>
+                            <div class="flex justify-end gap-2 pt-3">
+                                <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">ยกเลิก</button>
+                                <button type="submit" class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl">บันทึกการแก้ไข</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Filter & Search -->
+                <div class="flex flex-wrap gap-3 mb-4">
+                    <select id="filterDbClass" onchange="renderDatabaseTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                        <option value="ALL">แสดงทุกชั้นเรียน</option>
+                    </select>
+                    <input type="text" id="searchDbInput" onkeyup="renderDatabaseTable()" placeholder="ค้นหาชื่อนักเรียน..." class="rounded-xl border border-slate-300 px-3 py-2 text-sm flex-grow max-w-xs">
+                </div>
+
+                <!-- Database Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-96">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 bg-slate-100 shadow-sm">
+                            <tr class="text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <th class="py-3 px-4">ชั้นเรียน</th>
+                                <th class="py-3 px-4">เลขที่</th>
+                                <th class="py-3 px-4">ชื่อ - นามสกุล</th>
+                                <th class="py-3 px-4">รหัสนักเรียน</th>
+                                <th class="py-3 px-4 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dbTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Student list injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: GOOGLE SHEET SETTINGS ==================== -->
+        <div id="view-settings" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-3xl mx-auto">
+                <h2 class="text-xl font-bold text-slate-800 mb-2">เชื่อมต่อ Google Sheets อัตโนมัติ</h2>
+                <p class="text-sm text-slate-600 mb-6">คุณสามารถตั้งค่าให้โปรแกรมส่งข้อมูลไปบันทึกลงใน Google Sheets ของคุณแบบเรียลไทม์ได้โดยทำตามขั้นตอนด้านล่างนี้</p>
+
+                <!-- URL Input -->
+                <div class="bg-indigo-50/70 p-5 rounded-xl border border-indigo-100 mb-6">
+                    <label class="block text-sm font-bold text-indigo-950 mb-2">Google Apps Script Web App URL</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/..../exec" class="flex-grow rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        <button onclick="saveGasUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition shrink-0">
+                            บันทึกการเชื่อมต่อ
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">* หากเว้นว่างไว้ ระบบจะยังคงบันทึกข้อมูลในหน้าเว็บและสามารถกดดาวน์โหลดเป็นไฟล์ CSV เพื่อเปิดใน Google Sheets ได้ตามปกติ</p>
+                </div>
+
+                <!-- Step by step guide -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-slate-800 text-base border-b pb-2">วิธีการสร้างลิงก์เชื่อมต่อ Google Sheets (ทำครั้งเดียว)</h3>
+                    <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
+                        <li>เปิด <b>Google Sheets</b> สร้างไฟล์ใหม่ ตั้งชื่อหัวตารางแถวที่ 1 ให้ตรงตามลำดับนี้:<br>
+                            <span class="inline-block bg-slate-100 px-2 py-1 rounded text-xs font-mono mt-1 text-slate-800">ลำดับ | วัน/เดือน/ปี | ชื่อ-นามสกุล | เวลาเข้า | เวลาออก | วัตถุประสงค์ในการใช้งาน</span>
+                        </li>
+                        <li>ไปที่เมนูด้านบนเลือก <b>ส่วนขยาย (Extensions)</b> > <b>Apps Script</b></li>
+                        <li>ลบโค้ดเดิมออกทั้งหมด แล้วคัดลอกโค้ดด้านล่างนี้ไปวางแทนที่ (แล้วกด Deploy > New deployment เพื่ออัปเดตเวอร์ชัน):</li>
+                    </ol>
+
+                    <!-- Code Snippet -->
+                    <div class="relative bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto">
+                        <button onclick="copyScriptCode()" class="absolute top-3 right-3 bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded-lg text-xs transition">
+                            คัดลอกโค้ด
+                        </button>
+<pre id="appsScriptCode">function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    var nextOrder = Math.max(1, sheet.getLastRow());
+    
+    sheet.appendRow([
+      nextOrder,
+      data.date,
+      data.name,
+      data.timeIn,
+      data.timeOut,
+      data.reason
+    ]);
+    
+    return ContentService.createTextOutput(JSON.stringify({"status": "success"}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": err.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}</pre>
+                    </div>
+
+                    <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700" start="4">
+                        <li>กดปุ่ม <b>การทำให้ใช้งานได้ (Deploy)</b> สีน้ำเงินมุมขวาบน > เลือก <b>รายการใหม่ (New deployment)</b></li>
+                        <li>คลิกไอคอนรูปเฟืองเลือกประเภทเป็น <b>เว็บแอป (Web app)</b></li>
+                        <li>ตั้งค่า <b>ผู้ที่มีสิทธิ์เข้าถึง (Who has access)</b> เป็น <b>ทุกคน (Anyone)</b> แล้วกด <b>Deploy</b></li>
+                        <li>คัดลอก <b>Web app URL</b> ที่ได้ นำมาวางในช่องด้านบนแล้วกดบันทึก</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // สร้างรหัสนักเรียนอัตโนมัติ (ตัวแรกเป็นชั้น 2 ตัวท้ายเป็นเลขที่)
+        function generateStudentCode(className, number) {
+            const numStr = String(number).padStart(2, '0');
+            if (className.startsWith('ป.')) {
+                return `${className.replace('ป.', '')}${numStr}`;
+            }
+            if (className.startsWith('อ.')) {
+                return `อ${className.replace('อ.', '')}${numStr}`;
+            }
+            return `${className}${numStr}`;
+        }
+
+        // คำนวณเวลาเข้าและเวลาออกแยกกัน (ก่อน 12:00 -> ออก 12:00, หลัง 13:00 -> ออก 15:30)
+        function calculateTimeInOut(startTime) {
+            if (!startTime || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(startTime)) {
+                return { timeIn: '', timeOut: '' };
+            }
+            const [h, m] = startTime.split(':').map(Number);
+            const totalMinutes = h * 60 + m;
+
+            let timeOut = '';
+            if (totalMinutes < 12 * 60) {
+                timeOut = '12:00';
+            } else if (totalMinutes >= 13 * 60) {
+                timeOut = '15:30';
+            }
+            return { timeIn: startTime, timeOut };
+        }
+
+        const rawDefaultStudents = [
+            // ระดับชั้น อ.2
+            { class: 'อ.2', number: 1, name: 'เด็กชายธีรพัฒน์ มั่นหมาย' },
+            { class: 'อ.2', number: 2, name: 'เด็กหญิงปรารถนา กุดแถลง' },
+            { class: 'อ.2', number: 3, name: 'เด็กหญิงปาริดา ยอดมงคล' },
+            { class: 'อ.2', number: 4, name: 'เด็กหญิงปาณิศา เขียวสอาด' },
+            { class: 'อ.2', number: 5, name: 'เด็กชายปพนสรรค์ จันทะวงค์' },
+
+            // ระดับชั้น อ.3
+            { class: 'อ.3', number: 1, name: 'เด็กชายภัคภพ นารายณ์พิทักษ์' },
+            { class: 'อ.3', number: 2, name: 'เด็กหญิงวิชิตา ตะนุ' },
+            { class: 'อ.3', number: 3, name: 'เด็กหญิงชนากานต์ ประสงค์สุข' },
+            { class: 'อ.3', number: 4, name: 'เด็กชายกันตพัฒน์ โถทอง' },
+            { class: 'อ.3', number: 5, name: 'เด็กชายปภินวิช ปินะกัง' },
+            { class: 'อ.3', number: 6, name: 'เด็กชายศิวกร สุขจิต' },
+            { class: 'อ.3', number: 7, name: 'เด็กชายอภิวิชญ์ มณีรักษ์' },
+            { class: 'อ.3', number: 8, name: 'เด็กหญิงชนกนันท์ เอี่ยมศรี' },
+            { class: 'อ.3', number: 9, name: 'เด็กชายธนกฤต นาคคุ้ม' },
+
+            // ระดับชั้น ป.1
+            { class: 'ป.1', number: 1, name: 'เด็กชายภาณุวัฒน์ สิริโส' },
+            { class: 'ป.1', number: 2, name: 'เด็กหญิงณัฐณิชา บัวทอง' },
+            { class: 'ป.1', number: 3, name: 'เด็กชายพสธร มังคะละ' },
+            { class: 'ป.1', number: 4, name: 'เด็กชายศิรวิชญ์ กองสูงเนิน' },
+            { class: 'ป.1', number: 5, name: 'เด็กชายพศิน มังคะละ' },
+            { class: 'ป.1', number: 6, name: 'เด็กชายปิยะพงษ์ ยอดมงคล' },
+            { class: 'ป.1', number: 7, name: 'เด็กชายกวีวัธน์ เภาเจริญ' },
+            { class: 'ป.1', number: 8, name: 'เด็กหญิงขวัญณภัส คุ้มปล้อง' },
+            { class: 'ป.1', number: 9, name: 'เด็กชายชนกันต์ บุดดี' },
+            { class: 'ป.1', number: 10, name: 'เด็กหญิงฐิตารีย์ จุ้ยอำนวย' },
+
+            // ระดับชั้น ป.2
+            { class: 'ป.2', number: 1, name: 'เด็กหญิงปาณิศา ประทุมมา' },
+            { class: 'ป.2', number: 2, name: 'เด็กชายอัสนัย ชมภูนุช' },
+            { class: 'ป.2', number: 3, name: 'เด็กหญิงปรารถนา กุดแถลง' },
+            { class: 'ป.2', number: 4, name: 'เด็กหญิงกันตพร เภาเจริญ' },
+            { class: 'ป.2', number: 5, name: 'เด็กหญิงณัฏฐณิชา นาทองบ่อ' },
+            { class: 'ป.2', number: 6, name: 'เด็กหญิงกฤติยาพร ป้องทอง' },
+            { class: 'ป.2', number: 7, name: 'เด็กหญิงภิญญาพัชญ์ สีหาภาค' },
+            { class: 'ป.2', number: 8, name: 'เด็กชายณัฐภัทร จันทะวงค์' },
+            { class: 'ป.2', number: 9, name: 'เด็กชายพีรภัทร รุ่งทวี' },
+            { class: 'ป.2', number: 10, name: 'เด็กชายปัณณวิชญ์ กิ่งเงิน' },
+
+            // ระดับชั้น ป.3
+            { class: 'ป.3', number: 1, name: 'เด็กชายรชต ลำไย' },
+            { class: 'ป.3', number: 2, name: 'เด็กชายอภิวัฒน์ ปานพุ่ม' },
+            { class: 'ป.3', number: 3, name: 'เด็กชายภาณุวัฒน์ สาลี' },
+            { class: 'ป.3', number: 4, name: 'เด็กหญิงสโรชา เอี่ยมศรี' },
+            { class: 'ป.3', number: 5, name: 'เด็กหญิงณัฐวดี ชุมแสง' },
+            { class: 'ป.3', number: 6, name: 'เด็กชายศิวนันท์ จันทะวงค์' },
+            { class: 'ป.3', number: 7, name: 'เด็กชายพิรชัช ใจดี' },
+
+            // ระดับชั้น ป.4
+            { class: 'ป.4', number: 1, name: 'เด็กชายนภัสกร ชัยชูเนตร' },
+            { class: 'ป.4', number: 2, name: 'เด็กชายปฏิภาณ นาทองบ่อ' },
+            { class: 'ป.4', number: 3, name: 'เด็กชายรักษิต ขันเพ็ชร์' },
+            { class: 'ป.4', number: 4, name: 'เด็กหญิงชนัดดา รอดภัย' },
+            { class: 'ป.4', number: 5, name: 'เด็กหญิงณัฏฐธิดา นาคคุ้ม' },
+            { class: 'ป.4', number: 6, name: 'เด็กชายธนกร จงนุช' },
+            { class: 'ป.4', number: 7, name: 'เด็กหญิงณัฐพร ทองทวี' },
+            { class: 'ป.4', number: 8, name: 'เด็กหญิงกัญญารัตน์ มีบุญ' },
+
+            // ระดับชั้น ป.5
+            { class: 'ป.5', number: 1, name: 'เด็กชายวชิรวิทย์ มาสระ' },
+            { class: 'ป.5', number: 2, name: 'เด็กชายคุณากร กุดแถลง' },
+            { class: 'ป.5', number: 3, name: 'เด็กชายธีรพัฒน์ ดวงแก้ว' },
+            { class: 'ป.5', number: 4, name: 'เด็กหญิงกฤติยาภรณ์ จิตรมาตย์' },
+            { class: 'ป.5', number: 5, name: 'เด็กหญิงพิมพ์นารา วงศ์สวัสดิ์' },
+            { class: 'ป.5', number: 6, name: 'เด็กชายภควัต น้อยจินดา' },
+
+            // ระดับชั้น ป.6
+            { class: 'ป.6', number: 1, name: 'เด็กชายชนะชัย สิริโส' },
+            { class: 'ป.6', number: 2, name: 'เด็กหญิงภิญญาพัชญ์ สมศรี' },
+            { class: 'ป.6', number: 3, name: 'เด็กหญิงญาดา ไชยรินทร์' },
+            { class: 'ป.6', number: 4, name: 'เด็กชายธนกฤต จงนุช' }
+        ];
+
+        const defaultStudents = rawDefaultStudents.map(s => ({
+            ...s,
+            id: generateStudentCode(s.class, s.number)
+        }));
+
+        // โหลดข้อมูลที่บันทึกไว้ในเครื่อง (ป้องกันข้อมูลหายเมื่อรีเฟรช/ปิดเบราว์เซอร์)
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby5fhpoUkq8_Zct-thbnOm9mutAzdDIuXDflWMVIJlsMa-GvK6EJJtBwKE9CBSHVu0d/exec';
+        const OLD_GAS_URLS = [
+            'https://script.google.com/macros/s/AKfycbwXrO9HUZlYLJZly-5Wab-l-69IE4cpSrQmCA_pwg_Vc7-FnoVVFpfcI_XnC_fwNDyP/exec'
+        ];
+        const STORAGE_KEYS = {
+            STUDENTS: 'student_checkin_db_v1',
+            LOGS: 'student_checkin_logs_v1',
+            GAS_URL: 'student_checkin_gas_url_v1'
+        };
+
+        let studentsDB = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS)) || [...defaultStudents];
+        let checkinLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS)) || [];
+        let savedGasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+        let gasWebAppUrl = (!savedGasUrl || OLD_GAS_URLS.includes(savedGasUrl)) ? DEFAULT_GAS_URL : savedGasUrl;
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl);
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsDB));
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(checkinLogs));
+                localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl);
+            } catch (e) {
+                console.warn('LocalStorage save warning:', e);
+            }
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            setCurrentDateTime();
+            updateClassDropdowns();
+            renderDatabaseTable();
+            
+            // โหลดลิงก์ Google Sheet ที่เคยตั้งค่าไว้
+            if (gasWebAppUrl) {
+                document.getElementById('gasUrlInput').value = gasWebAppUrl;
+                document.getElementById('sheetStatusText').innerHTML = 'สถานะชีต: <span class="text-emerald-600 font-semibold">🟢 เชื่อมต่อ Google Sheet พร้อมใช้งานจริง</span>';
+            }
+            
+            renderLogsTable();
+        };
+
+        // ==================== UI NAVIGATION & HELPERS ====================
+        function switchTab(tabName) {
+            // Hide all views
+            document.getElementById('view-checkin').classList.add('hidden');
+            document.getElementById('view-database').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+
+            // Reset tab styles
+            ['checkin', 'database', 'settings'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-100 hover:text-white transition-all';
+            });
+
+            // Show selected view & highlight tab
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-indigo-700 shadow-sm transition-all';
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            const content = document.getElementById('toast-content');
+
+            msg.textContent = message;
+            icon.textContent = isError ? '⚠️' : '✅';
+            content.className = isError 
+                ? 'bg-red-600 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3'
+                : 'bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-3';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function setCurrentDateTime() {
+            const now = new Date();
+            // Format YYYY-MM-DD in local time
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            document.getElementById('checkinDate').value = `${year}-${month}-${day}`;
+
+            // Format HH:MM
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('checkinTime').value = `${hours}:${minutes}`;
+            updateTimeRangePreview();
+        }
+
+        // คำนวณช่วงเวลาเข้า-ออกตามเงื่อนไข (ก่อน 12:00 -> ออก 12:00, หลัง 13:00 -> ออก 15:30)
+        function formatTimeRange(startTime) {
+            if (!startTime || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(startTime)) return '';
+            const [h, m] = startTime.split(':').map(Number);
+            const totalMinutes = h * 60 + m;
+
+            if (totalMinutes < 12 * 60) {
+                return `${startTime}-12:00`;
+            } else if (totalMinutes >= 13 * 60) {
+                return `${startTime}-15:30`;
+            }
+            return startTime; // ช่วงพักเที่ยง 12:00 - 12:59
+        }
+
+        // จัดรูปแบบการพิมพ์เวลา 24 ชั่วโมงอัตโนมัติ (เช่น พิมพ์ 0900 -> 09:00)
+        function handle24HourInput(input) {
+            let digits = input.value.replace(/\D/g, '').slice(0, 4);
+            if (digits.length >= 3) {
+                input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+            } else {
+                input.value = digits;
+            }
+            updateTimeRangePreview();
+        }
+
+        // ตรวจสอบและเติมเลข 0 ข้างหน้าเมื่อพิมพ์เสร็จ (เช่น 9:00 -> 09:00)
+        function format24HourOnBlur(input) {
+            let val = input.value.trim();
+            if (/^\d:\d{2}$/.test(val)) {
+                val = '0' + val;
+            } else if (/^\d{1,2}$/.test(val)) {
+                const h = Math.min(23, parseInt(val, 10));
+                val = `${String(h).padStart(2, '0')}:00`;
+            }
+            if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(val)) {
+                input.value = val;
+            }
+            updateTimeRangePreview();
+        }
+
+        function updateTimeRangePreview() {
+            const startTime = document.getElementById('checkinTime').value;
+            const previewEl = document.getElementById('timeRangePreview');
+            if (!previewEl) return;
+            const formatted = formatTimeRange(startTime);
+            previewEl.textContent = formatted ? `ช่วงเวลาที่จะบันทึก: ${formatted} น.` : 'รูปแบบ 24 ชม. เช่น 09:00 หรือ 13:30';
+        }
+
+        // ==================== CHECK-IN LOGIC ====================
+        function updateClassDropdowns() {
+            // Custom sort order for Thai school levels (อ.2 -> อ.3 -> ป.1 -> ... -> ป.6)
+            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
+            const classes = [...new Set(studentsDB.map(s => s.class))].sort((a, b) => {
+                const idxA = classOrder.indexOf(a);
+                const idxB = classOrder.indexOf(b);
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+                return a.localeCompare(b);
+            });
+            
+            // Update Check-in Select
+            const selectClass = document.getElementById('selectClass');
+            const currentVal = selectClass.value;
+            selectClass.innerHTML = '<option value="">-- เลือกชั้นเรียน --</option>';
+            classes.forEach(c => {
+                selectClass.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+            if (classes.includes(currentVal)) selectClass.value = currentVal;
+
+            // Update Database Filter Select
+            const filterDbClass = document.getElementById('filterDbClass');
+            filterDbClass.innerHTML = '<option value="ALL">แสดงทุกชั้นเรียน</option>';
+            classes.forEach(c => {
+                filterDbClass.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+        }
+
+        function populateNumbers() {
+            const selectedClass = document.getElementById('selectClass').value;
+            const selectNumber = document.getElementById('selectNumber');
+            const nameInput = document.getElementById('studentName');
+            
+            nameInput.value = '';
+            document.getElementById('studentId').value = '';
+            document.getElementById('studentIdDisplay').value = '';
+
+            if (!selectedClass) {
+                selectNumber.innerHTML = '<option value="">-- เลือกชั้นก่อน --</option>';
+                selectNumber.disabled = true;
+                selectNumber.classList.add('bg-slate-100');
+                return;
+            }
+
+            const classStudents = studentsDB
+                .filter(s => s.class === selectedClass)
+                .sort((a, b) => a.number - b.number);
+
+            selectNumber.innerHTML = '<option value="">-- เลือกเลขที่ --</option>';
+            classStudents.forEach(s => {
+                selectNumber.innerHTML += `<option value="${s.number}">เลขที่ ${s.number}</option>`;
+            });
+
+            selectNumber.disabled = false;
+            selectNumber.classList.remove('bg-slate-100');
+        }
+
+        function autoFillStudentInfo() {
+            const selectedClass = document.getElementById('selectClass').value;
+            const selectedNumber = parseInt(document.getElementById('selectNumber').value);
+            const nameInput = document.getElementById('studentName');
+            const idInput = document.getElementById('studentId');
+            const idDisplay = document.getElementById('studentIdDisplay');
+
+            if (!selectedClass || isNaN(selectedNumber)) {
+                nameInput.value = '';
+                idInput.value = '';
+                idDisplay.value = '';
+                return;
+            }
+
+            const student = studentsDB.find(s => s.class === selectedClass && s.number === selectedNumber);
+            if (student) {
+                nameInput.value = student.name;
+                idInput.value = student.id || '';
+                idDisplay.value = student.id || '-';
+            } else {
+                nameInput.value = '';
+                idInput.value = '';
+                idDisplay.value = '';
+            }
+        }
+
+        // ค้นหาด่วนด้วยรหัสนักเรียน
+        function lookupByStudentId() {
+            const code = document.getElementById('quickStudentId').value.trim().toLowerCase();
+            if (!code) return;
+
+            const student = studentsDB.find(s => s.id && s.id.toLowerCase() === code);
+            if (student) {
+                document.getElementById('selectClass').value = student.class;
+                populateNumbers();
+                document.getElementById('selectNumber').value = student.number;
+                autoFillStudentInfo();
+            }
+        }
+
+        // ฟังก์ชันส่งข้อมูล 1 รายการไปยัง Google Sheets (เรียงคอลัมน์ตามภาพ: ลำดับ | วัน/เดือน/ปี | ชื่อ-นามสกุล | เวลาเข้า | เวลาออก | วัตถุประสงค์ในการใช้งาน)
+        async function sendRecordToGoogleSheet(record, orderNumber) {
+            if (!gasWebAppUrl) return false;
+            try {
+                const times = record.timeIn ? { timeIn: record.timeIn, timeOut: record.timeOut || '' } : calculateTimeInOut(record.time ? record.time.split('-')[0] : '');
+                const payload = JSON.stringify({
+                    order: orderNumber,
+                    date: formatThaiDate(record.date),
+                    name: record.name,
+                    timeIn: times.timeIn,
+                    timeOut: times.timeOut,
+                    reason: record.reason,
+                    studentClass: record.studentClass,
+                    number: record.number,
+                    time: record.time
+                });
+                await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8',
+                    },
+                    body: payload
+                });
+                return true;
+            } catch (error) {
+                console.error('Sheet Sync Error:', error);
+                return false;
+            }
+        }
+
+        // ส่งรายการที่ค้างส่งทั้งหมดเข้า Google Sheet
+        async function syncAllPendingToSheet() {
+            if (!gasWebAppUrl) {
+                showToast('กรุณาตั้งค่าลิงก์ Google Sheet ก่อนส่งข้อมูล', true);
+                switchTab('settings');
+                return;
+            }
+            const pendingLogs = checkinLogs.filter(log => !log.synced);
+            if (pendingLogs.length === 0) return;
+
+            const btn = document.getElementById('syncPendingBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳ กำลังส่งข้อมูลที่ค้าง...</span>';
+
+            let successCount = 0;
+            // ส่งเรียงตามลำดับเก่าไปใหม่
+            const orderedPending = [...pendingLogs].reverse();
+            for (const log of orderedPending) {
+                const orderNum = checkinLogs.length - checkinLogs.indexOf(log);
+                const ok = await sendRecordToGoogleSheet(log, orderNum);
+                if (ok) {
+                    log.synced = true;
+                    successCount++;
+                }
+            }
+
+            persistState();
+            renderLogsTable();
+            btn.disabled = false;
+            showToast(`ส่งข้อมูลที่ค้างเข้า Google Sheet สำเร็จ ${successCount} รายการ!`);
+        }
+
+        async function handleCheckin(e) {
+            e.preventDefault();
+            
+            const studentClass = document.getElementById('selectClass').value;
+            const number = document.getElementById('selectNumber').value;
+            const name = document.getElementById('studentName').value;
+            const studentId = document.getElementById('studentId').value;
+            const date = document.getElementById('checkinDate').value;
+            const rawTime = document.getElementById('checkinTime').value;
+            const { timeIn, timeOut } = calculateTimeInOut(rawTime);
+            const time = formatTimeRange(rawTime);
+            const reason = document.getElementById('reasonInput').value.trim();
+
+            if (!studentClass || !number || !name) {
+                showToast('กรุณาเลือกชั้นเรียนและเลขที่ หรือกรอกรหัสนักเรียนให้ถูกต้อง', true);
+                return;
+            }
+
+            if (!timeIn) {
+                showToast('กรุณากรอกเวลาเข้าในรูปแบบ 24 ชั่วโมงให้ถูกต้อง (เช่น 08:30)', true);
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>⏳ กำลังบันทึกและส่งเข้าชีต...</span>';
+
+            const nextOrder = checkinLogs.length + 1;
+            const record = {
+                id: Date.now(),
+                order: nextOrder,
+                studentId,
+                date,
+                timeIn,
+                timeOut,
+                time,
+                studentClass,
+                number,
+                name,
+                reason,
+                synced: false
+            };
+
+            // ส่งข้อมูลไปยัง Google Sheets ทันทีหากตั้งค่า URL ไว้แล้ว
+            if (gasWebAppUrl) {
+                const isSent = await sendRecordToGoogleSheet(record, nextOrder);
+                if (isSent) {
+                    record.synced = true;
+                    showToast('✅ บันทึกและส่งข้อมูลเข้า Google Sheet เรียบร้อยแล้ว!');
+                } else {
+                    showToast('⚠️ บันทึกสำรองในเครื่องแล้ว (รอส่งเข้าชีตเมื่อเชื่อมต่ออินเทอร์เน็ต)', true);
+                }
+            } else {
+                showToast('⚠️ บันทึกในเครื่องแล้ว กรุณาใส่ลิงก์ในแท็บ "ตั้งค่า Google Sheet" เพื่อให้ส่งเข้าชีตอัตโนมัติ', true);
+            }
+
+            // บันทึกลงตารางและ LocalStorage ทันทีกันข้อมูลหาย
+            checkinLogs.unshift(record);
+            persistState();
+            renderLogsTable();
+
+            // Reset form fields (keep class & date for faster consecutive entry)
+            document.getElementById('quickStudentId').value = '';
+            document.getElementById('selectNumber').value = '';
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentId').value = '';
+            document.getElementById('studentIdDisplay').value = '';
+            document.getElementById('reasonInput').value = '';
+            setCurrentDateTime();
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>💾 บันทึกข้อมูลลงชีต</span>';
+        }
+
+        function renderLogsTable() {
+            const tbody = document.getElementById('logsTableBody');
+            const emptyMsg = document.getElementById('emptyLogsMsg');
+            const syncBtn = document.getElementById('syncPendingBtn');
+            const pendingCountEl = document.getElementById('pendingCount');
+
+            // ตรวจสอบรายการที่ยังไม่ถูกส่งเข้าชีต
+            const pendingCount = checkinLogs.filter(l => !l.synced).length;
+            if (pendingCount > 0 && gasWebAppUrl) {
+                syncBtn.classList.remove('hidden');
+                pendingCountEl.textContent = pendingCount;
+                syncBtn.innerHTML = `<span>🔄 ส่งรายการที่ค้างเข้าชีต (${pendingCount})</span>`;
+            } else {
+                syncBtn.classList.add('hidden');
+            }
+
+            if (checkinLogs.length === 0) {
+                tbody.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+            tbody.innerHTML = checkinLogs.map((log, idx) => {
+                const orderNum = checkinLogs.length - idx;
+                const tIn = log.timeIn || (log.time ? log.time.split('-')[0] : '');
+                const tOut = log.timeOut || (log.time && log.time.includes('-') ? log.time.split('-')[1] : '-');
+                return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-3 text-center font-medium text-slate-600">${orderNum}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap text-slate-800">${formatThaiDate(log.date)}</td>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">${log.name}</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-slate-700">${tIn}</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-slate-700">${tOut}</td>
+                    <td class="py-2.5 px-3">
+                        <span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs">${log.reason}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                        ${log.synced 
+                            ? '<span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full font-medium">✓ ส่งเข้าชีตแล้ว</span>' 
+                            : '<span class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-full font-medium">⏳ รอส่งเข้าชีต</span>'}
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${parseInt(d, 10)}/${parseInt(m, 10)}/${parseInt(y, 10) + 543}`;
+        }
+
+        function clearLogs() {
+            if (checkinLogs.length === 0) return;
+            checkinLogs = [];
+            persistState();
+            renderLogsTable();
+            showToast('ล้างประวัติการลงชื่อหน้าเว็บแล้ว');
+        }
+
+        // ==================== EXPORT TO CSV (FOR GOOGLE SHEETS / EXCEL) ====================
+        function exportToCSV() {
+            if (checkinLogs.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด', true);
+                return;
+            }
+
+            // BOM for UTF-8 Thai support in Excel/Sheets (เรียงคอลัมน์ตามภาพตัวอย่าง)
+            let csvContent = "\uFEFF";
+            csvContent += "ลำดับ,วัน/เดือน/ปี,ชื่อ-นามสกุล,เวลาเข้า,เวลาออก,วัตถุประสงค์ในการใช้งาน\n";
+
+            const orderedLogs = [...checkinLogs].reverse();
+            orderedLogs.forEach((log, idx) => {
+                const tIn = log.timeIn || (log.time ? log.time.split('-')[0] : '');
+                const tOut = log.timeOut || (log.time && log.time.includes('-') ? log.time.split('-')[1] : '');
+                const row = [
+                    `"${idx + 1}"`,
+                    `"${formatThaiDate(log.date)}"`,
+                    `"${log.name}"`,
+                    `"${tIn}"`,
+                    `"${tOut}"`,
+                    `"${log.reason.replace(/"/g, '""')}"`
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `บันทึกการลงชื่อนักเรียน_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('ดาวน์โหลดไฟล์ CSV สำเร็จ! สามารถนำไปเปิดใน Google Sheets ได้เลย');
+        }
+
+        // ==================== DATABASE MANAGEMENT ====================
+        function renderDatabaseTable() {
+            const tbody = document.getElementById('dbTableBody');
+            const filterClass = document.getElementById('filterDbClass').value;
+            const searchQuery = document.getElementById('searchDbInput').value.toLowerCase();
+
+            const classOrder = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
+
+            const filtered = studentsDB
+                .map((s, originalIndex) => ({ ...s, originalIndex }))
+                .filter(s => filterClass === 'ALL' || s.class === filterClass)
+                .filter(s => 
+                    s.name.toLowerCase().includes(searchQuery) || 
+                    s.class.toLowerCase().includes(searchQuery) ||
+                    (s.id && s.id.toLowerCase().includes(searchQuery))
+                )
+                .sort((a, b) => {
+                    const idxA = classOrder.indexOf(a.class);
+                    const idxB = classOrder.indexOf(b.class);
+                    if (idxA !== -1 && idxB !== -1 && idxA !== idxB) return idxA - idxB;
+                    if (a.class !== b.class) return a.class.localeCompare(b.class);
+                    return a.number - b.number;
+                });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">ไม่พบข้อมูลนักเรียน</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((s) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 font-medium text-indigo-600">${s.class}</td>
+                    <td class="py-2.5 px-4">${s.number}</td>
+                    <td class="py-2.5 px-4 font-medium text-slate-800">${s.name}</td>
+                    <td class="py-2.5 px-4 text-slate-500">${s.id || '-'}</td>
+                    <td class="py-2.5 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openEditModal(${s.originalIndex})" class="text-indigo-600 hover:text-indigo-800 text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 transition">แก้ไข</button>
+                        <button onclick="deleteStudent(${s.originalIndex})" class="text-red-500 hover:text-red-700 text-xs font-medium px-2.5 py-1 rounded-lg hover:bg-red-50 transition">ลบ</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function addSingleStudent(e) {
+            e.preventDefault();
+            const sClass = document.getElementById('newClass').value.trim();
+            const sNumber = parseInt(document.getElementById('newNumber').value);
+            const sName = document.getElementById('newName').value.trim();
+            const sId = document.getElementById('newId').value.trim() || generateStudentCode(sClass, sNumber);
+
+            // Check duplicate class & number
+            const existingIdx = studentsDB.findIndex(s => s.class === sClass && s.number === sNumber);
+            if (existingIdx !== -1) {
+                studentsDB[existingIdx] = { class: sClass, number: sNumber, name: sName, id: sId };
+                showToast(`อัปเดตข้อมูลชั้น ${sClass} เลขที่ ${sNumber} แล้ว`);
+            } else {
+                studentsDB.push({ class: sClass, number: sNumber, name: sName, id: sId });
+                showToast(`เพิ่มข้อมูล ${sName} เรียบร้อยแล้ว`);
+            }
+
+            document.getElementById('newNumber').value = sNumber + 1;
+            document.getElementById('newName').value = '';
+            document.getElementById('newId').value = '';
+            
+            persistState();
+            updateClassDropdowns();
+            renderDatabaseTable();
+        }
+
+        function openEditModal(index) {
+            const student = studentsDB[index];
+            if (!student) return;
+            document.getElementById('editOriginalIndex').value = index;
+            document.getElementById('editClass').value = student.class;
+            document.getElementById('editNumber').value = student.number;
+            document.getElementById('editName').value = student.name;
+            document.getElementById('editId').value = student.id === '-' ? '' : (student.id || '');
+            document.getElementById('editStudentModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editStudentModal').classList.add('hidden');
+        }
+
+        function saveEditedStudent(e) {
+            e.preventDefault();
+            const index = parseInt(document.getElementById('editOriginalIndex').value);
+            const newClass = document.getElementById('editClass').value.trim();
+            const newNumber = parseInt(document.getElementById('editNumber').value);
+            const newName = document.getElementById('editName').value.trim();
+            const rawId = document.getElementById('editId').value.trim();
+            const newId = rawId || generateStudentCode(newClass, newNumber);
+
+            if (studentsDB[index]) {
+                studentsDB[index] = {
+                    class: newClass,
+                    number: newNumber,
+                    name: newName,
+                    id: newId
+                };
+                persistState();
+                updateClassDropdowns();
+                populateNumbers();
+                renderDatabaseTable();
+                closeEditModal();
+                showToast('บันทึกการแก้ไขข้อมูลนักเรียนเรียบร้อยแล้ว');
+            }
+        }
+
+        function deleteStudent(index) {
+            studentsDB.splice(index, 1);
+            persistState();
+            updateClassDropdowns();
+            renderDatabaseTable();
+            showToast('ลบข้อมูลนักเรียนแล้ว');
+        }
+
+        function toggleBulkImport() {
+            const box = document.getElementById('bulkImportBox');
+            box.classList.toggle('hidden');
+        }
+
+        function processBulkImport() {
+            const rawText = document.getElementById('bulkTextInput').value.trim();
+            if (!rawText) {
+                showToast('กรุณาวางข้อมูลก่อนกดบันทึก', true);
+                return;
+            }
+
+            const lines = rawText.split('\n');
+            let addedCount = 0;
+
+            lines.forEach(line => {
+                // Support both Tab (from Excel/Sheets copy-paste) and Comma
+                const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (parts.length >= 3) {
+                    const sClass = parts[0].trim();
+                    const sNumber = parseInt(parts[1].trim());
+                    const sName = parts[2].trim();
+                    const sId = (parts[3] && parts[3].trim()) ? parts[3].trim() : generateStudentCode(sClass, sNumber);
+
+                    if (sClass && !isNaN(sNumber) && sName) {
+                        const existingIdx = studentsDB.findIndex(s => s.class === sClass && s.number === sNumber);
+                        if (existingIdx !== -1) {
+                            studentsDB[existingIdx] = { class: sClass, number: sNumber, name: sName, id: sId };
+                        } else {
+                            studentsDB.push({ class: sClass, number: sNumber, name: sName, id: sId });
+                        }
+                        addedCount++;
+                    }
+                }
+            });
+
+            if (addedCount > 0) {
+                document.getElementById('bulkTextInput').value = '';
+                toggleBulkImport();
+                persistState();
+                updateClassDropdowns();
+                renderDatabaseTable();
+                showToast(`นำเข้าข้อมูลนักเรียนสำเร็จ ${addedCount} รายการ`);
+            } else {
+                showToast('รูปแบบข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', true);
+            }
+        }
+
+        function resetDefaultDatabase() {
+            studentsDB = [...defaultStudents];
+            persistState();
+            updateClassDropdowns();
+            renderDatabaseTable();
+            showToast('รีเซ็ตฐานข้อมูลเป็นค่าเริ่มต้นแล้ว');
+        }
+
+        // ==================== GOOGLE SHEET SETTINGS ====================
+        function saveGasUrl() {
+            const url = document.getElementById('gasUrlInput').value.trim();
+            gasWebAppUrl = url;
+            persistState();
+            
+            const statusText = document.getElementById('sheetStatusText');
+            if (gasWebAppUrl) {
+                statusText.innerHTML = 'สถานะชีต: <span class="text-emerald-600 font-semibold">🟢 เชื่อมต่อ Google Sheet พร้อมใช้งานจริง</span>';
+                showToast('บันทึกการเชื่อมต่อ Google Sheet เรียบร้อยแล้ว');
+                renderLogsTable();
+            } else {
+                statusText.textContent = 'สถานะชีต: ยังไม่ได้เชื่อมต่อ Google Sheet (คลิกแท็บตั้งค่าเพื่อเชื่อมต่อ)';
+                showToast('ยกเลิกการเชื่อมต่อ Google Sheet อัตโนมัติแล้ว');
+                renderLogsTable();
+            }
+        }
+
+        function copyScriptCode() {
+            const code = document.getElementById('appsScriptCode').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('คัดลอกโค้ด Apps Script เรียบร้อยแล้ว');
+        }
+    </script>
+</body>
+</html>
