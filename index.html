@@ -71,14 +71,25 @@
                 
                 <!-- Form Section -->
                 <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                        <span class="bg-indigo-100 text-indigo-600 p-1.5 rounded-lg">✍️</span>
-                        บันทึกการลงชื่อ
-                    </h2>
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="bg-indigo-100 text-indigo-600 p-1.5 rounded-lg">✍️</span>
+                            บันทึกการลงชื่อ
+                        </h2>
+                        <!-- สลับโหมดลงชื่อรายบุคคล / แบบกลุ่ม (ยกชั้น) -->
+                        <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
+                            <button type="button" id="modeSingleBtn" onclick="setCheckinMode('single')" class="px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition">
+                                รายคน
+                            </button>
+                            <button type="button" id="modeGroupBtn" onclick="setCheckinMode('group')" class="px-3 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition">
+                                แบบกลุ่ม (ยกชั้น)
+                            </button>
+                        </div>
+                    </div>
                     
                     <form id="checkinForm" onsubmit="handleCheckin(event)" class="space-y-4">
-                        <!-- ค้นหาด่วนด้วยรหัส หรือ ชื่อ-นามสกุล -->
-                        <div class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-100 relative">
+                        <!-- ค้นหาด่วนด้วยรหัส หรือ ชื่อ-นามสกุล (ซ่อนอัตโนมัติในโหมดแบบกลุ่ม) -->
+                        <div id="quickSearchBox" class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-100 relative">
                             <label class="block text-sm font-semibold text-indigo-900 mb-1">🔍 ค้นหาด่วนด้วยรหัส หรือ พิมพ์ชื่อ-นามสกุล</label>
                             <div class="relative">
                                 <input type="text" id="quickStudentId" oninput="lookupByStudentId()" onfocus="lookupByStudentId()" autocomplete="off" placeholder="พิมพ์รหัส (เช่น 101, ท01) หรือพิมพ์ชื่อ/นามสกุล..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
@@ -91,15 +102,15 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <!-- เลือกชั้น -->
-                            <div>
+                            <div id="classSelectWrapper">
                                 <label class="block text-sm font-medium text-slate-700 mb-1">ชั้นเรียน <span class="text-red-500">*</span></label>
-                                <select id="selectClass" onchange="populateNumbers()" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
+                                <select id="selectClass" onchange="onClassChange()" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
                                     <option value="">-- เลือกชั้นเรียน --</option>
                                 </select>
                             </div>
 
-                            <!-- เลือกเลขที่ -->
-                            <div>
+                            <!-- เลือกเลขที่ (โหมดรายคน) -->
+                            <div id="numberSelectWrapper">
                                 <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่ <span class="text-red-500">*</span></label>
                                 <select id="selectNumber" onchange="autoFillStudentInfo()" required disabled class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
                                     <option value="">-- เลือกชั้นก่อน --</option>
@@ -107,7 +118,24 @@
                             </div>
                         </div>
 
-                        <!-- แสดงชื่อและรหัสนักเรียนอัตโนมัติ -->
+                        <!-- กล่องติ๊กเลือกรายชื่อแบบกลุ่ม (แสดงเฉพาะโหมดแบบกลุ่ม) -->
+                        <div id="groupStudentBox" class="hidden bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-200 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-indigo-900">
+                                    เลือกรายชื่อในชั้น (<span id="groupSelectedCount">0</span> คน)
+                                </span>
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="toggleAllGroupStudents(true)" class="text-xs text-indigo-600 hover:underline font-medium">เลือกทั้งหมด</button>
+                                    <span class="text-slate-300">|</span>
+                                    <button type="button" onclick="toggleAllGroupStudents(false)" class="text-xs text-slate-500 hover:underline">ไม่เลือก</button>
+                                </div>
+                            </div>
+                            <div id="groupStudentList" class="max-h-48 overflow-y-auto bg-white border border-indigo-100 rounded-xl divide-y divide-slate-100 p-1">
+                                <div class="p-4 text-center text-xs text-slate-400">กรุณาเลือกชั้นเรียนด้านบนก่อน</div>
+                            </div>
+                        </div>
+
+                        <!-- แสดงชื่อและรหัสนักเรียนอัตโนมัติ (โหมดรายคน) -->
                         <div id="studentInfoBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all">
                             <div class="sm:col-span-2">
                                 <label id="studentNameLabel" class="block text-xs font-medium text-slate-500 mb-1">ชื่อ - นามสกุล</label>
@@ -121,26 +149,49 @@
                         </div>
 
                         <!-- วันที่และเวลา -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-sm font-medium text-slate-700 mb-1">วันที่ <span class="text-red-500">*</span></label>
-                                <input type="date" id="checkinDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                            </div>
-                            <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-sm font-medium text-slate-700">เวลาเข้า (24 ชม.) <span class="text-red-500">*</span></label>
-                                    <button type="button" onclick="setCurrentDateTime()" class="text-xs text-indigo-600 hover:underline font-medium">เวลาปัจจุบัน</button>
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap justify-between items-center gap-2">
+                                <label class="block text-sm font-medium text-slate-700">วันที่และเวลา <span class="text-red-500">*</span></label>
+                                <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
+                                    <button type="button" id="timeModeAutoBtn" onclick="setTimeMode('auto')" class="px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition">
+                                        ⚡ อัตโนมัติ
+                                    </button>
+                                    <button type="button" id="timeModeManualBtn" onclick="setTimeMode('manual')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-700 transition">
+                                        🕒 ลงย้อนหลัง (กำหนดเอง)
+                                    </button>
                                 </div>
-                                <input type="text" id="checkinTime" maxlength="5" placeholder="00:00 - 23:59" pattern="^([01]\d|2[0-3]):([0-5]\d)$" title="กรุณากรอกเวลาในรูปแบบ 24 ชั่วโมง เช่น 08:30 หรือ 13:15" oninput="handle24HourInput(this)" onblur="format24HourOnBlur(this)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 font-mono focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                                <p id="timeRangePreview" class="text-xs text-indigo-600 font-medium mt-1"></p>
                             </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
+                                    <input type="date" id="checkinDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between items-center mb-1">
+                                        <label class="block text-xs font-medium text-slate-600">เวลาเข้า (24 ชม.)</label>
+                                        <button type="button" onclick="setCurrentDateTime()" class="text-xs text-indigo-600 hover:underline font-medium">เวลาปัจจุบัน</button>
+                                    </div>
+                                    <input type="text" id="checkinTime" maxlength="5" placeholder="00:00 - 23:59" pattern="^([01]\d|2[0-3]):([0-5]\d)$" title="กรุณากรอกเวลาในรูปแบบ 24 ชั่วโมง เช่น 08:30 หรือ 13:15" oninput="handle24HourInput(this)" onblur="format24HourOnBlur(this)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-slate-800 font-mono focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                </div>
+                            </div>
+
+                            <!-- ช่องกรอกเวลาออกเอง (แสดงเฉพาะโหมดลงย้อนหลัง / กำหนดเอง) -->
+                            <div id="manualTimeOutWrapper" class="hidden bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+                                <label class="block text-xs font-semibold text-amber-900 mb-1">เวลาออก (กำหนดเอง 24 ชม.)</label>
+                                <input type="text" id="manualTimeOut" maxlength="5" placeholder="เช่น 11:00 หรือ 15:30" pattern="^([01]\d|2[0-3]):([0-5]\d)$" title="กรุณากรอกเวลาออกในรูปแบบ 24 ชั่วโมง เช่น 11:00 หรือ 15:30" oninput="handle24HourInput(this, true)" onblur="format24HourOnBlur(this, true)" class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-slate-800 font-mono focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200">
+                            </div>
+
+                            <p id="timeRangePreview" class="text-xs text-indigo-600 font-medium"></p>
                         </div>
 
                         <!-- เหตุผล / สถานะ -->
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">เหตุผล / สถานะ <span class="text-red-500">*</span></label>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">เหตุผล / สถานะ / หมายเหตุ <span class="text-red-500">*</span></label>
                             <select id="reasonInput" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                                 <option value="">-- เลือกเหตุผล --</option>
+                                <option value="ใช้ในการเรียนวิชาคอมพิวเตอร์">ใช้ในการเรียนวิชาคอมพิวเตอร์</option>
+                                <option value="ใช้ในการสอนวิชาคอมพิวเตอร์">ใช้ในการสอนวิชาคอมพิวเตอร์</option>
                                 <option value="สืบค้นข้อมูล">สืบค้นข้อมูล</option>
                                 <option value="เล่นอินเตอร์เน็ต">เล่นอินเตอร์เน็ต</option>
                                 <option value="ทำการบ้าน">ทำการบ้าน</option>
@@ -571,15 +622,118 @@ function doPost(e) {
         let savedGasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
         let gasWebAppUrl = (!savedGasUrl || OLD_GAS_URLS.includes(savedGasUrl)) ? DEFAULT_GAS_URL : savedGasUrl;
         localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl);
+        let checkinMode = 'single'; // 'single' หรือ 'group'
+        let timeMode = 'auto'; // 'auto' หรือ 'manual'
 
-        function persistState() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsDB));
-                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(checkinLogs));
-                localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl);
-            } catch (e) {
-                console.warn('LocalStorage save warning:', e);
+        function setTimeMode(mode) {
+            timeMode = mode;
+            const autoBtn = document.getElementById('timeModeAutoBtn');
+            const manualBtn = document.getElementById('timeModeManualBtn');
+            const manualWrapper = document.getElementById('manualTimeOutWrapper');
+            const manualTimeOutEl = document.getElementById('manualTimeOut');
+
+            if (mode === 'manual') {
+                manualBtn.className = 'px-2.5 py-1 rounded-md bg-white text-amber-700 shadow-sm transition';
+                autoBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-700 transition';
+                manualWrapper.classList.remove('hidden');
+                manualTimeOutEl.required = true;
+            } else {
+                autoBtn.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition';
+                manualBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-700 transition';
+                manualWrapper.classList.add('hidden');
+                manualTimeOutEl.required = false;
             }
+            updateTimeRangePreview(document.getElementById('checkinTime').value);
+        }
+
+        function setCheckinMode(mode) {
+            checkinMode = mode;
+            const singleBtn = document.getElementById('modeSingleBtn');
+            const groupBtn = document.getElementById('modeGroupBtn');
+            const quickSearchBox = document.getElementById('quickSearchBox');
+            const numberWrapper = document.getElementById('numberSelectWrapper');
+            const classWrapper = document.getElementById('classSelectWrapper');
+            const studentInfoBox = document.getElementById('studentInfoBox');
+            const groupBox = document.getElementById('groupStudentBox');
+            const selectNumber = document.getElementById('selectNumber');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (mode === 'group') {
+                groupBtn.className = 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition';
+                singleBtn.className = 'px-3 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition';
+                quickSearchBox.classList.add('hidden');
+                numberWrapper.classList.add('hidden');
+                classWrapper.classList.add('sm:col-span-2');
+                studentInfoBox.classList.add('hidden');
+                groupBox.classList.remove('hidden');
+                selectNumber.required = false;
+                submitBtn.innerHTML = '<span>💾 บันทึกแบบกลุ่มลงชีต</span>';
+                renderGroupStudentList();
+            } else {
+                singleBtn.className = 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition';
+                groupBtn.className = 'px-3 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition';
+                quickSearchBox.classList.remove('hidden');
+                numberWrapper.classList.remove('hidden');
+                classWrapper.classList.remove('sm:col-span-2');
+                studentInfoBox.classList.remove('hidden');
+                groupBox.classList.add('hidden');
+                selectNumber.required = true;
+                submitBtn.innerHTML = '<span>💾 บันทึกข้อมูลลงชีต</span>';
+                populateNumbers();
+            }
+        }
+
+        function onClassChange() {
+            if (checkinMode === 'group') {
+                renderGroupStudentList();
+            } else {
+                populateNumbers();
+            }
+        }
+
+        function renderGroupStudentList() {
+            const selectedClass = document.getElementById('selectClass').value;
+            const listEl = document.getElementById('groupStudentList');
+            const countEl = document.getElementById('groupSelectedCount');
+            if (!listEl) return;
+
+            if (!selectedClass) {
+                listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">กรุณาเลือกชั้นเรียนด้านบนก่อน</div>';
+                countEl.textContent = '0';
+                return;
+            }
+
+            const classStudents = studentsDB
+                .filter(s => s.class === selectedClass)
+                .sort((a, b) => a.number - b.number);
+
+            if (classStudents.length === 0) {
+                listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">ไม่พบรายชื่อในชั้นเรียนนี้</div>';
+                countEl.textContent = '0';
+                return;
+            }
+
+            listEl.innerHTML = classStudents.map(s => `
+                <label class="flex items-center gap-3 px-2.5 py-2 hover:bg-indigo-50/70 rounded-lg cursor-pointer transition">
+                    <input type="checkbox" class="group-student-cb w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                        value="${s.number}" data-name="${s.name}" data-id="${s.id || ''}" checked onchange="updateGroupSelectedCount()">
+                    <span class="text-xs font-mono text-indigo-600 w-8">${s.number}.</span>
+                    <span class="text-sm text-slate-800 flex-grow">${s.name}</span>
+                    <span class="text-xs font-mono text-slate-400">${s.id || '-'}</span>
+                </label>
+            `).join('');
+            updateGroupSelectedCount();
+        }
+
+        function toggleAllGroupStudents(isChecked) {
+            document.querySelectorAll('.group-student-cb').forEach(cb => cb.checked = isChecked);
+            updateGroupSelectedCount();
+        }
+
+        function updateGroupSelectedCount() {
+            const checked = document.querySelectorAll('.group-student-cb:checked').length;
+            const countEl = document.getElementById('groupSelectedCount');
+            if (countEl) countEl.textContent = checked;
         }
 
         // ค้นหาด่วนด้วยรหัสนักเรียน หรือ ชื่อ-นามสกุล (รองรับทั้งนักเรียนและหมวดทั่วไปจำนวนมาก)
@@ -733,16 +887,97 @@ function doPost(e) {
             e.preventDefault();
             
             const studentClass = document.getElementById('selectClass').value;
+            const date = document.getElementById('checkinDate').value;
+            const rawTime = document.getElementById('checkinTime').value;
+            const autoTimes = calculateTimeInOut(rawTime);
+            const manualOutVal = document.getElementById('manualTimeOut') ? document.getElementById('manualTimeOut').value.trim() : '';
+            const timeIn = autoTimes.timeIn;
+            const timeOut = (timeMode === 'manual') ? manualOutVal : autoTimes.timeOut;
+            const time = timeOut ? `${timeIn}-${timeOut}` : timeIn;
+            const reason = document.getElementById('reasonInput').value.trim();
+
+            if (!studentClass) {
+                showToast('กรุณาเลือกชั้นเรียน', true);
+                return;
+            }
+
+            if (!timeIn) {
+                showToast('กรุณากรอกเวลาเข้าในรูปแบบ 24 ชั่วโมงให้ถูกต้อง (เช่น 08:30)', true);
+                return;
+            }
+
+            if (timeMode === 'manual' && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(timeOut)) {
+                showToast('กรุณากรอกเวลาออกในรูปแบบ 24 ชั่วโมงให้ถูกต้อง (เช่น 11:00)', true);
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+
+            // ========== กรณีโหมดลงชื่อแบบกลุ่ม (ยกชั้น) ==========
+            if (checkinMode === 'group') {
+                const selectedCbs = [...document.querySelectorAll('.group-student-cb:checked')];
+                if (selectedCbs.length === 0) {
+                    showToast('กรุณาติ๊กเลือกรายชื่ออย่างน้อย 1 คน', true);
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<span>⏳ กำลังบันทึก ${selectedCbs.length} คน ลงชีต...</span>`;
+
+                let sentCount = 0;
+                for (let i = 0; i < selectedCbs.length; i++) {
+                    const cb = selectedCbs[i];
+                    const nextOrder = checkinLogs.length + 1;
+                    const record = {
+                        id: Date.now() + i,
+                        order: nextOrder,
+                        studentId: cb.dataset.id || '',
+                        date,
+                        timeIn,
+                        timeOut,
+                        time,
+                        studentClass,
+                        number: cb.value,
+                        name: cb.dataset.name,
+                        reason,
+                        synced: false
+                    };
+
+                    if (gasWebAppUrl) {
+                        const isSent = await sendRecordToGoogleSheet(record, nextOrder);
+                        if (isSent) {
+                            record.synced = true;
+                            sentCount++;
+                        }
+                    }
+
+                    checkinLogs.unshift(record);
+                }
+
+                persistState();
+                renderLogsTable();
+                document.getElementById('reasonInput').value = '';
+                if (timeMode === 'auto') {
+                    setCurrentDateTime();
+                }
+
+                if (gasWebAppUrl) {
+                    showToast(`✅ บันทึกแบบกลุ่มชั้น ${studentClass} สำเร็จ (${sentCount}/${selectedCbs.length} คน)`);
+                } else {
+                    showToast(`⚠️ บันทึกแบบกลุ่ม ${selectedCbs.length} คนในเครื่องแล้ว (รอตั้งค่าลิงก์ชีต)`, true);
+                }
+
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>💾 บันทึกแบบกลุ่มลงชีต</span>';
+                return;
+            }
+
+            // ========== กรณีโหมดลงชื่อรายบุคคล ==========
             let number = document.getElementById('selectNumber').value;
             const name = document.getElementById('studentName').value.trim();
             let studentId = document.getElementById('studentId').value;
-            const date = document.getElementById('checkinDate').value;
-            const rawTime = document.getElementById('checkinTime').value;
-            const { timeIn, timeOut } = calculateTimeInOut(rawTime);
-            const time = formatTimeRange(rawTime);
-            const reason = document.getElementById('reasonInput').value.trim();
 
-            if (!studentClass || !name) {
+            if (!name) {
                 showToast('กรุณาเลือกชั้นเรียนและระบุชื่อ-นามสกุลให้ครบถ้วน', true);
                 return;
             }
@@ -752,12 +987,6 @@ function doPost(e) {
                 return;
             }
 
-            if (!timeIn) {
-                showToast('กรุณากรอกเวลาเข้าในรูปแบบ 24 ชั่วโมงให้ถูกต้อง (เช่น 08:30)', true);
-                return;
-            }
-
-            const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span>⏳ กำลังบันทึกและส่งเข้าชีต...</span>';
 
@@ -837,7 +1066,9 @@ function doPost(e) {
             if (studentClass === 'ทั่วไป') {
                 autoFillStudentInfo();
             }
-            setCurrentDateTime();
+            if (timeMode === 'auto') {
+                setCurrentDateTime();
+            }
 
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<span>💾 บันทึกข้อมูลลงชีต</span>';
@@ -1119,6 +1350,32 @@ function doPost(e) {
         }
 
         // ==================== UI & FORM HELPERS ====================
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(studentsDB));
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(checkinLogs));
+                localStorage.setItem(STORAGE_KEYS.GAS_URL, gasWebAppUrl);
+            } catch (err) {
+                console.warn('LocalStorage persist warning:', err);
+            }
+        }
+
+        function setCurrentDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+
+            const dateEl = document.getElementById('checkinDate');
+            const timeEl = document.getElementById('checkinTime');
+            if (dateEl) dateEl.value = `${year}-${month}-${day}`;
+            if (timeEl) timeEl.value = `${hours}:${minutes}`;
+
+            updateTimeRangePreview(`${hours}:${minutes}`);
+        }
+
         function switchTab(tabName) {
             const tabs = ['checkin', 'database', 'settings'];
             tabs.forEach(t => {
@@ -1134,34 +1391,21 @@ function doPost(e) {
             });
         }
 
-        function setCurrentDateTime() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-
-            const dateEl = document.getElementById('checkinDate');
-            const timeEl = document.getElementById('checkinTime');
-            if (dateEl) dateEl.value = `${year}-${month}-${day}`;
-            if (timeEl) {
-                timeEl.value = `${hours}:${minutes}`;
-                updateTimeRangePreview(timeEl.value);
-            }
-        }
-
-        function handle24HourInput(input) {
+        function handle24HourInput(input, isManualOut = false) {
             let digits = input.value.replace(/\D/g, '').slice(0, 4);
             if (digits.length >= 3) {
                 input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
             } else {
                 input.value = digits;
             }
-            updateTimeRangePreview(input.value);
+            if (isManualOut) {
+                updateTimeRangePreview(document.getElementById('checkinTime').value);
+            } else {
+                updateTimeRangePreview(input.value);
+            }
         }
 
-        function format24HourOnBlur(input) {
+        function format24HourOnBlur(input, isManualOut = false) {
             const val = input.value.trim();
             if (!val) return;
             const digits = val.replace(/\D/g, '');
@@ -1174,7 +1418,11 @@ function doPost(e) {
                 const m = Math.min(59, parseInt(digits.slice(1, 3), 10));
                 input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
             }
-            updateTimeRangePreview(input.value);
+            if (isManualOut) {
+                updateTimeRangePreview(document.getElementById('checkinTime').value);
+            } else {
+                updateTimeRangePreview(input.value);
+            }
         }
 
         function formatTimeRange(startTime) {
@@ -1186,6 +1434,15 @@ function doPost(e) {
         function updateTimeRangePreview(startTime) {
             const previewEl = document.getElementById('timeRangePreview');
             if (!previewEl) return;
+            if (timeMode === 'manual') {
+                const outVal = document.getElementById('manualTimeOut') ? document.getElementById('manualTimeOut').value.trim() : '';
+                if (startTime && outVal) {
+                    previewEl.textContent = `ช่วงเวลาที่จะบันทึก (กำหนดเอง): ${startTime}-${outVal} น.`;
+                } else {
+                    previewEl.textContent = 'โหมดลงย้อนหลัง: กรุณาระบุวันที่ เวลาเข้า และเวลาออกเองได้ตามต้องการ';
+                }
+                return;
+            }
             const { timeIn, timeOut } = calculateTimeInOut(startTime);
             if (!timeIn) {
                 previewEl.textContent = '';
